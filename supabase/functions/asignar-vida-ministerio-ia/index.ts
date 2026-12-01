@@ -313,9 +313,17 @@ Deno.serve(async (req) => {
       if (!cur[cat] || cur[cat] <= fecha) cur[cat] = fecha;
       ultimasPorCategoria.set(id, cur);
     };
-    for (const p of programasVym ?? []) {
-      const f = p.fecha_semana as string;
-      setUlt(p.presidente_id, "presidente", f);
+    for (const programa of programasVym ?? []) {
+      const f = programa.fecha_semana as string;
+      setUlt(programa.presidente_id, "presidente", f);
+      // Las partes extra que el presidente cubre en su propia reunión (emergencia)
+      // no cuentan como historial.
+      const presi = programa.presidente_id as string | null;
+      const p = (
+        presi
+          ? JSON.parse(JSON.stringify(programa), (_k, v) => (v === presi ? null : v))
+          : programa
+      ) as typeof programa;
       setUlt(p.oracion_inicial_id, "oracion", f);
       setUlt(p.oracion_final_id, "oracion", f);
       const tesoros = (p.tesoros ?? {}) as any;

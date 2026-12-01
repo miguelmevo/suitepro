@@ -81,14 +81,42 @@ export function esNecesidadesCongregacion(titulo: string | undefined | null): bo
   return norm.includes("necesidades de la congregacion");
 }
 
+/**
+ * El presidente puede cubrir otra parte en la misma reunión por una emergencia. Esa parte
+ * extra no cuenta como historial (rotación, descanso, estadísticas): solo la presidencia.
+ * Devuelve el programa sin las partes extra del presidente; no modifica el original.
+ */
+export function sinPartesExtraDelPresidente(p: ProgramaVidaMinisterio): ProgramaVidaMinisterio {
+  const presi = p.presidente_id;
+  if (!presi) return p;
+  const limpiar = <T,>(obj: T, campos: string[]): T => {
+    if (!obj) return obj;
+    const copia: any = { ...(obj as any) };
+    for (const c of campos) if (copia[c] === presi) copia[c] = null;
+    return copia;
+  };
+  const camposMaestros = [
+    "titular_id", "titular_sala_b_id", "titular_sala_c_id",
+    "ayudante_id", "ayudante_sala_b_id", "ayudante_sala_c_id",
+  ];
+  return {
+    ...limpiar(p, ["oracion_inicial_id", "oracion_final_id", "perlas_id", "encargado_sala_b_id", "encargado_sala_c_id"]),
+    tesoros: limpiar(p.tesoros, ["participante_id"]),
+    lectura_biblica: limpiar(p.lectura_biblica, ["participante_id"]),
+    maestros: (p.maestros ?? []).map((m) => limpiar(m, camposMaestros)),
+    vida_cristiana: (p.vida_cristiana ?? []).map((v) => limpiar(v, ["participante_id"])),
+    estudio_biblico: limpiar(p.estudio_biblico, ["conductor_id", "lector_id"]),
+  };
+}
+
 export function computeUltimasParticipaciones(
   programas: ProgramaVidaMinisterio[]
 ): UltimasPorParticipante {
   const map: UltimasPorParticipante = new Map();
   // Orden DESC: las más recientes primero
-  const ordenados = [...programas].sort((a, b) =>
-    b.fecha_semana.localeCompare(a.fecha_semana)
-  );
+  const ordenados = programas
+    .map(sinPartesExtraDelPresidente)
+    .sort((a, b) => b.fecha_semana.localeCompare(a.fecha_semana));
 
   const push = (
     id: string | null | undefined,

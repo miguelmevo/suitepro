@@ -208,7 +208,13 @@ export function AsignarPopoverVym({
           ) : (
             <ul className="divide-y">
               {semanas.map((s) => {
-                const bloqueo = computeBloqueo(ultimaEntry, categoria, s.fecha_semana, bloqueoCfg);
+                const bloqueo = computeBloqueo(
+                  ultimaEntry,
+                  categoria,
+                  s.fecha_semana,
+                  bloqueoCfg,
+                  s.presidente_id === participanteId
+                );
                 return (
                 <li key={s.id ?? s.fecha_semana} className="p-2">
                   <div className="text-xs font-medium mb-1.5 flex items-center gap-1.5 flex-wrap">
@@ -232,7 +238,11 @@ export function AsignarPopoverVym({
                         }
                         title={bloqueo.detalle}
                       >
-                        {bloqueo.motivo === "rotacion" ? "ROT" : "DESC"}
+                        {bloqueo.motivo === "presidente"
+                          ? "PRES"
+                          : bloqueo.motivo === "rotacion"
+                            ? "ROT"
+                            : "DESC"}
                       </Badge>
                     )}
                   </div>
