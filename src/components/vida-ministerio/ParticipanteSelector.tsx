@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { Plus, Check, ChevronsUpDown } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -57,6 +57,9 @@ interface Props {
 
 const NONE = "__none__";
 const ADD_NEW = "__add_new__";
+
+/** Presidente de la reunión que se está editando (aunque aún no esté guardado). */
+export const PresidenteReunionContext = createContext<string | null | undefined>(undefined);
 
 // Verifica si un participante recién creado cumple el filtro del slot
 export function cumpleFiltro(
@@ -303,18 +306,26 @@ export function ParticipanteSelector({ value, onChange, filtro, placeholder = "S
   // === Cómputo de bloqueos por rotación / descanso global (opción 2B con umbral) ===
   const bloqueoCfg = useMemo(() => leerBloqueoConfig(configuraciones), [configuraciones]);
   const aplicarBloqueo = !!categoria && !!fechaPrograma && !esCategoriaOracion(categoria);
+  const presidenteReunion = useContext(PresidenteReunionContext);
 
   const bloqueosMap = useMemo(() => {
     const m = new Map<string, ReturnType<typeof computeBloqueo>>();
-    if (!aplicarBloqueo) return m;
+    // Las oraciones nunca se bloquean, pero sí muestran el aviso de presidencia.
+    if (!categoria || !fechaPrograma) return m;
     for (const p of filtrados) {
       m.set(
         p.id,
-        computeBloqueo(ultimasMap.get(p.id), categoria!, fechaPrograma!, bloqueoCfg)
+        computeBloqueo(
+          ultimasMap.get(p.id),
+          categoria,
+          fechaPrograma,
+          bloqueoCfg,
+          presidenteReunion === undefined ? undefined : p.id === presidenteReunion
+        )
       );
     }
     return m;
-  }, [aplicarBloqueo, filtrados, ultimasMap, categoria, fechaPrograma, bloqueoCfg]);
+  }, [filtrados, ultimasMap, categoria, fechaPrograma, bloqueoCfg, presidenteReunion]);
 
   // No disponibles en esta fecha (id -> motivo): se muestran marcados y sin
   // poder elegirse, salvo que ya sean el valor actual.
@@ -476,7 +487,7 @@ export function ParticipanteSelector({ value, onChange, filtro, placeholder = "S
                                   : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                               )}
                             >
-                              {bloqueo?.motivo === "rotacion" ? "ROT" : "DESC"}
+                              {bloqueo?.motivo === "presidente" ? "PRES" : bloqueo?.motivo === "rotacion" ? "ROT" : "DESC"}
                             </span>
                           )}
                           <span className={motivoRestriccion ? "text-muted-foreground" : undefined}>

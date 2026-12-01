@@ -54,7 +54,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { ParticipanteSelector } from "@/components/vida-ministerio/ParticipanteSelector";
+import {
+  ParticipanteSelector,
+  PresidenteReunionContext,
+} from "@/components/vida-ministerio/ParticipanteSelector";
 import { TituloEditableModal } from "@/components/vida-ministerio/TituloEditableModal";
 import { MaestrosRepeater } from "@/components/vida-ministerio/MaestrosRepeater";
 import { VidaCristianaRepeater } from "@/components/vida-ministerio/VidaCristianaRepeater";
@@ -988,6 +991,7 @@ const EditorVidaMinisterio = forwardRef<EditorVidaMinisterioHandle, EditorVidaMi
   }
 
   return (
+    <PresidenteReunionContext.Provider value={presidenteId}>
     <div className="space-y-6 pb-12">
       {plantillaPrecargada && !plantillaDescartada && !embedded && (
         <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-md px-4 py-3 flex items-start gap-3">
@@ -1912,6 +1916,7 @@ const EditorVidaMinisterio = forwardRef<EditorVidaMinisterioHandle, EditorVidaMi
         onAplicar={aplicarSugerenciasIA}
       />
     </div>
+    </PresidenteReunionContext.Provider>
   );
   }
 );

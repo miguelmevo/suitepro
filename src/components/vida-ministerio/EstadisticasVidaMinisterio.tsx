@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { sinPartesExtraDelPresidente } from "@/lib/vida-ministerio-historial";
 import { subMonths, isAfter, parseISO } from "date-fns";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, ResponsiveContainer, Tooltip, LabelList } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -119,14 +120,16 @@ export function EstadisticasVidaMinisterio() {
   const desde = useMemo(() => subMonths(new Date(), parseInt(periodo, 10)), [periodo]);
   const programasPeriodo = useMemo(
     () =>
-      (programas || []).filter((p) => {
-        if (p.sin_reunion) return false;
-        try {
-          return isAfter(parseISO(p.fecha_semana), desde);
-        } catch {
-          return false;
-        }
-      }),
+      (programas || [])
+        .filter((p) => {
+          if (p.sin_reunion) return false;
+          try {
+            return isAfter(parseISO(p.fecha_semana), desde);
+          } catch {
+            return false;
+          }
+        })
+        .map(sinPartesExtraDelPresidente),
     [programas, desde],
   );
 

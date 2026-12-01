@@ -39,7 +39,7 @@ export interface BloqueoResultado {
   /** true si hay una regla violada aunque su toggle esté apagado (para mostrar el aviso visual). */
   marcado: boolean;
   /** "rotacion" si choca con la ventana de la misma categoría, "descanso" si choca con el descanso global. */
-  motivo?: "rotacion" | "descanso";
+  motivo?: "rotacion" | "descanso" | "presidente";
   /** Texto amigable para el tooltip. */
   detalle?: string;
 }
@@ -47,13 +47,28 @@ export interface BloqueoResultado {
 /**
  * Devuelve si el participante está bloqueado para asignarse en `categoria` durante la semana `fechaPrograma`.
  * Las oraciones (inicial/final) nunca se bloquean y nunca cuentan para el descanso global.
+ * Quien preside esa reunión no se bloquea para otras partes de ella (solo se avisa).
+ * `presideEstaSemana` permite indicarlo según el formulario en edición; si se omite,
+ * se deduce del historial guardado.
  */
 export function computeBloqueo(
   entry: Partial<Record<VymCategoria, UltimaEntry[]>> | undefined,
   categoria: VymCategoria,
   fechaPrograma: string,
-  config: BloqueoConfig
+  config: BloqueoConfig,
+  presideEstaSemana?: boolean
 ): BloqueoResultado {
+  const preside =
+    presideEstaSemana ?? !!entry?.presidente?.some((e) => e.fecha === fechaPrograma);
+  if (preside && categoria !== "presidente") {
+    return {
+      bloqueado: false,
+      marcado: true,
+      motivo: "presidente",
+      detalle: "Ya tiene asignación esta semana (Presidente)",
+    };
+  }
+
   // Oraciones: siempre disponibles
   if (esCategoriaOracion(categoria)) return { bloqueado: false, marcado: false };
   if (!entry) return { bloqueado: false, marcado: false };
