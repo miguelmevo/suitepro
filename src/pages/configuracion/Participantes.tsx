@@ -1,3 +1,5 @@
+import { CampoTelefono } from "@/components/shared/CampoTelefono";
+import { errorTelefono } from "@/lib/telefono";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, Loader2, Check, X, UserPlus, RotateCcw, UserX, Search } from "lucide-react";
@@ -314,6 +316,12 @@ export default function Participantes() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const errorCelular = errorTelefono(formData.telefono);
+    if (errorCelular) {
+      sonnerToast.error(errorCelular);
+      return;
+    }
+
     const esAncianoOSM = formData.responsabilidades.includes("anciano") || formData.responsabilidades.includes("siervo_ministerial");
 
     // Si es publicador inactivo, limpiar responsabilidades y asignaciones
@@ -338,7 +346,7 @@ export default function Participantes() {
     const dataToSave = {
       nombre: formData.nombre,
       apellido: formData.apellido,
-      telefono: formData.telefono.trim() ? `+56${formData.telefono.trim()}` : null,
+      telefono: formData.telefono.trim() || null,
       activo: formData.activo,
       estado_aprobado: isDisabled || esSoloSmm ? false : formData.estado_aprobado,
       responsabilidad: responsabilidadCombinada,
@@ -394,7 +402,7 @@ export default function Participantes() {
     setFormData({
       nombre: participante.nombre,
       apellido: participante.apellido,
-      telefono: (participante.telefono ?? "").replace(/\D/g, "").replace(/^56/, "").slice(0, 9),
+      telefono: participante.telefono ?? "",
       activo: participante.activo ?? true,
       estado_aprobado: participante.estado_aprobado ?? true,
       es_capitan_grupo: participante.es_capitan_grupo ?? false,
@@ -1194,20 +1202,12 @@ export default function Participantes() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="telefono">Celular</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground shrink-0">+56</span>
-                    <Input
-                      id="telefono"
-                      type="tel"
-                      inputMode="numeric"
-                      placeholder="9 8479 2142"
-                      maxLength={9}
-                      value={formData.telefono}
-                      onChange={(e) =>
-                        setFormData({ ...formData, telefono: e.target.value.replace(/\D/g, "").slice(0, 9) })
-                      }
-                    />
-                  </div>
+                  <CampoTelefono
+                    key={editingId ?? "nuevo"}
+                    id="telefono"
+                    value={formData.telefono}
+                    onChange={(telefono) => setFormData((f) => ({ ...f, telefono }))}
+                  />
                 </div>
               </div>
 
