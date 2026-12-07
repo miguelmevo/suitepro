@@ -38,23 +38,14 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2, CalendarDays, Users, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { supabase } from "@/integrations/supabase/client";
+import { CampoTelefono } from "@/components/shared/CampoTelefono";
+import { errorTelefono } from "@/lib/telefono";
 import { useToast } from "@/hooks/use-toast";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
 import { applyColorTheme, resetColorTheme } from "@/lib/congregation-colors";
 import { consentimientoObligatorioEfectivo } from "@/lib/consentimiento";
 
 // Password validation relaxed - only minimum 5 characters required
-
-/** Deja solo dígitos (máx. 9); si pegan "+56 9 …" se descarta el prefijo. */
-const soloDigitosCelular = (valor: string) => {
-  let d = valor.replace(/\D/g, "");
-  if (d.length > 9 && d.startsWith("56")) d = d.slice(2);
-  return d.slice(0, 9);
-};
-
-/** 922223344 -> "9 2222 33 44" (el valor guardado son solo los dígitos). */
-const formatearCelular = (digitos: string) =>
-  [digitos.slice(0, 1), digitos.slice(1, 5), digitos.slice(5, 7), digitos.slice(7, 9)].filter(Boolean).join(" ");
 
 // Schema para registro (con opción de congregación)
 const signUpSchema = z.object({
@@ -63,7 +54,10 @@ const signUpSchema = z.object({
   email: z.string().email("Correo electrónico inválido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
   confirmPassword: z.string().min(1, "Confirma tu contraseña"),
-  celular: z.string().regex(/^\d{9}$/, "Ingresa los 9 dígitos de tu celular"),
+  celular: z.string().superRefine((valor, ctx) => {
+    const error = valor ? errorTelefono(valor) : "Ingresa tu celular";
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+  }),
   // Obligatorias solo si la congregación exige el consentimiento (se valida al enviar y con el botón).
   aceptaTerminos: z.boolean().default(false),
   autoriza: z.boolean().default(false),
@@ -389,7 +383,7 @@ export default function Auth() {
           password: data.password,
           nombre: data.nombre,
           apellido: data.apellido,
-          celular: `+56${data.celular}`,
+          celular: data.celular,
           aceptaTerminos: data.aceptaTerminos,
           autoriza: data.autoriza,
           crearCongregacion: isDominioPrincipal && data.crearCongregacion,
@@ -821,17 +815,7 @@ export default function Auth() {
                       <FormItem>
                         <FormLabel>Celular</FormLabel>
                         <FormControl>
-                          <div className="flex items-center gap-2">
-                            <span className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground shrink-0">+56</span>
-                            <Input
-                              type="tel"
-                              inputMode="numeric"
-                              placeholder="9 2222 33 44"
-                              {...field}
-                              value={formatearCelular(field.value)}
-                              onChange={(e) => field.onChange(soloDigitosCelular(e.target.value))}
-                            />
-                          </div>
+                          <CampoTelefono value={field.value} onChange={field.onChange} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

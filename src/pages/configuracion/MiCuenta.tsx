@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import { useCongregacion } from "@/contexts/CongregacionContext";
 import { supabase } from "@/integrations/supabase/client";
+import { CampoTelefono } from "@/components/shared/CampoTelefono";
+import { errorTelefono } from "@/lib/telefono";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -37,7 +39,10 @@ import {
 const profileSchema = z.object({
   nombre: z.string().trim().min(1, "El nombre es requerido").max(100),
   apellido: z.string().trim().min(1, "El apellido es requerido").max(100),
-  telefono: z.string().trim().max(20).optional(),
+  telefono: z.string().trim().max(20).superRefine((valor, ctx) => {
+    const error = errorTelefono(valor);
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+  }).optional(),
 });
 
 import { passwordSchema as basePasswordSchema, validatePasswordNotObvious } from "@/lib/validations";
@@ -435,12 +440,7 @@ export default function MiCuenta() {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="telefono">Teléfono</Label>
-                    <Input
-                      id="telefono"
-                      value={telefono}
-                      onChange={(e) => setTelefono(e.target.value)}
-                      placeholder="Tu número de teléfono"
-                    />
+                    <CampoTelefono id="telefono" value={telefono} onChange={setTelefono} />
                     {profileErrors.telefono && (
                       <p className="text-sm text-destructive">{profileErrors.telefono}</p>
                     )}

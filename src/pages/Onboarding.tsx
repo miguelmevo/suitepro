@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
+import { CampoTelefono } from "@/components/shared/CampoTelefono";
+import { errorTelefono } from "@/lib/telefono";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,7 +29,10 @@ const RESTRICCION_OPTIONS = [
 const datosSchema = z.object({
   nombre: z.string().trim().min(1, "El nombre es requerido").max(100),
   apellido: z.string().trim().min(1, "El apellido es requerido").max(100),
-  telefono: z.string().trim().max(20).optional(),
+  telefono: z.string().trim().max(20).superRefine((valor, ctx) => {
+    const error = errorTelefono(valor);
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+  }).optional(),
   genero: z.enum(["M", "F"], { errorMap: () => ({ message: "Selecciona tu género" }) }),
 });
 
@@ -85,6 +90,10 @@ export default function Onboarding() {
         setTelefono(p.telefono || "");
         if (p.genero === "M" || p.genero === "F") setGenero(p.genero);
         setRestriccion(p.restriccion_disponibilidad || "sin_restriccion");
+      } else {
+        const { data: cuenta } = await (supabase as any)
+          .from("profiles").select("telefono").eq("id", user.id).maybeSingle();
+        setTelefono(cuenta?.telefono || "");
       }
     };
     load();
@@ -137,7 +146,8 @@ export default function Onboarding() {
           apellido: apellido.trim(),
           debe_cambiar_password: false,
           debe_completar_onboarding: false,
-        })
+          ...(participanteId ? {} : { telefono: telefono.trim() || null }),
+        } as any)
         .eq("id", user!.id);
       if (profErr) throw profErr;
 
@@ -205,12 +215,8 @@ export default function Onboarding() {
 
               <div className="space-y-2">
                 <Label htmlFor="telefono">Teléfono</Label>
-                <Input
-                  id="telefono"
-                  value={telefono}
-                  onChange={(e) => setTelefono(e.target.value)}
-                  placeholder="Opcional"
-                />
+                <CampoTelefono id="telefono" value={telefono} onChange={setTelefono} />
+                {errors.telefono && <p className="text-sm text-destructive">{errors.telefono}</p>}
               </div>
 
               <div className="space-y-2">
