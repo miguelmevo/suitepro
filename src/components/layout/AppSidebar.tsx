@@ -853,7 +853,7 @@ export function AppSidebar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-sidebar-foreground hover:bg-sidebar-accent border border-sidebar-border"
+                className="bg-white text-red-600 border border-red-600 hover:bg-red-50 hover:text-red-700"
                 onClick={handleSignOut}
               >
                 <LogOut className="h-4 w-4" />
@@ -897,7 +897,7 @@ export function AppSidebar() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="w-full h-8 text-sidebar-foreground hover:bg-sidebar-accent"
+                  className="w-full h-8 bg-white text-red-600 border border-red-600 hover:bg-red-50 hover:text-red-700"
                   onClick={handleSignOut}
                 >
                   <LogOut className="h-4 w-4" />
