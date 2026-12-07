@@ -36,8 +36,8 @@ import { useIsTablet } from "@/hooks/use-tablet";
 import { useForceDesktopView } from "@/contexts/ForceDesktopViewContext";
 import { Button } from "@/components/ui/button";
 import { useFontSize } from "@/hooks/useFontSize";
-import { CampanaAvisos } from "@/components/layout/CampanaAvisos";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
+import { CampanaAvisos } from "@/components/layout/CampanaAvisos";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   Sheet,
