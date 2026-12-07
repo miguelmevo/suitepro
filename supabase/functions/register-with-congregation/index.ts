@@ -21,7 +21,7 @@ interface RegisterRequest {
   colorPrimario?: string;
   // Para unirse a congregación existente
   congregacionId?: string;
-  // Celular chileno en formato +56XXXXXXXXX
+  // Celular con código de país, p. ej. +56912345678
   celular?: string;
   // Aceptaciones dadas en el formulario (se registran al crear la cuenta)
   aceptaTerminos?: boolean;
@@ -91,9 +91,14 @@ serve(async (req: Request): Promise<Response> => {
         );
       }
     }
-    if (celular && !/^\+56\d{9}$/.test(celular)) {
+    // Chile y España: 9 dígitos. Resto de América: al menos 6 (máximo 15 en total).
+    // Mantener los códigos iguales a los de src/lib/telefono.ts.
+    const celularValido = (c: string) =>
+      /^\+(56|34)\d{9}$/.test(c) ||
+      (c.length <= 16 && /^\+(1|5[1234578]|50[1-9]|59[1358])\d{6,}$/.test(c));
+    if (celular && !celularValido(celular)) {
       return new Response(
-        JSON.stringify({ error: "El celular debe tener 9 dígitos después de +56." }),
+        JSON.stringify({ error: "Revisa el número de celular y el código de país." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
