@@ -1,5 +1,3 @@
-import { CampoTelefono } from "@/components/shared/CampoTelefono";
-import { errorTelefono } from "@/lib/telefono";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2, Loader2, Check, X, UserPlus, RotateCcw, UserX, Search } from "lucide-react";
@@ -255,7 +253,6 @@ export default function Participantes() {
   const [formData, setFormData] = useState({
     nombre: "",
     apellido: "",
-    telefono: "",
     activo: true,
     estado_aprobado: false,
     es_capitan_grupo: false,
@@ -278,7 +275,6 @@ export default function Participantes() {
     setFormData({
       nombre: "",
       apellido: "",
-      telefono: "",
       activo: true,
       estado_aprobado: false,
       es_capitan_grupo: false,
@@ -316,12 +312,6 @@ export default function Participantes() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const errorCelular = errorTelefono(formData.telefono);
-    if (errorCelular) {
-      sonnerToast.error(errorCelular);
-      return;
-    }
-
     const esAncianoOSM = formData.responsabilidades.includes("anciano") || formData.responsabilidades.includes("siervo_ministerial");
 
     // Si es publicador inactivo, limpiar responsabilidades y asignaciones
@@ -346,7 +336,6 @@ export default function Participantes() {
     const dataToSave = {
       nombre: formData.nombre,
       apellido: formData.apellido,
-      telefono: formData.telefono.trim() || null,
       activo: formData.activo,
       estado_aprobado: isDisabled || esSoloSmm ? false : formData.estado_aprobado,
       responsabilidad: responsabilidadCombinada,
@@ -402,7 +391,6 @@ export default function Participantes() {
     setFormData({
       nombre: participante.nombre,
       apellido: participante.apellido,
-      telefono: participante.telefono ?? "",
       activo: participante.activo ?? true,
       estado_aprobado: participante.estado_aprobado ?? true,
       es_capitan_grupo: participante.es_capitan_grupo ?? false,
@@ -1166,7 +1154,7 @@ export default function Participantes() {
             </Button>
           </DialogTrigger>
           <DialogContent
-            className="sm:max-w-[750px]"
+            className="sm:max-w-[700px]"
             onCloseAutoFocus={(e) => e.preventDefault()}
           >
             <DialogHeader>
@@ -1180,8 +1168,8 @@ export default function Participantes() {
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Nombre, Apellido y Celular en tres columnas */}
-              <div className="grid grid-cols-3 gap-4">
+              {/* Nombre y Apellido en dos columnas */}
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="nombre">Nombre *</Label>
                   <Input
@@ -1198,15 +1186,6 @@ export default function Participantes() {
                     value={formData.apellido}
                     onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
                     required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="telefono">Celular</Label>
-                  <CampoTelefono
-                    key={editingId ?? "nuevo"}
-                    id="telefono"
-                    value={formData.telefono}
-                    onChange={(telefono) => setFormData((f) => ({ ...f, telefono }))}
                   />
                 </div>
               </div>
@@ -1423,75 +1402,76 @@ export default function Participantes() {
                   </div>
                 )}
 
-                {/* Grupo de Predicación / Responsabilidad Adicional / Restricción de Disponibilidad en una fila */}
-                <div className="grid grid-cols-3 gap-4">
-                  {mostrarGrupoPredicacion && (
+                {/* Grupo de Predicación - visible para todos excepto SC y PIN */}
+                {mostrarGrupoPredicacion && (
+                <div className="space-y-2">
+                  <Label htmlFor="grupo_predicacion">Grupo de Predicación *</Label>
+                  <Select
+                    value={formData.grupo_predicacion_id}
+                    onValueChange={(value) => setFormData({ ...formData, grupo_predicacion_id: value })}
+                    disabled={!formData.activo}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione un grupo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">Sin asignar</SelectItem>
+                      {grupos?.map((grupo) => (
+                        <SelectItem key={grupo.id} value={grupo.id}>
+                          Grupo {grupo.numero}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                )}
+
+                {/* Responsabilidad Adicional - Solo para Anciano y SM */}
+                {mostrarResponsabilidadAdicional && (
                   <div className="space-y-2">
-                    <Label htmlFor="grupo_predicacion">Grupo *</Label>
+                    <Label htmlFor="responsabilidad_adicional">Responsabilidad Adicional</Label>
                     <Select
-                      value={formData.grupo_predicacion_id}
-                      onValueChange={(value) => setFormData({ ...formData, grupo_predicacion_id: value })}
-                      disabled={!formData.activo}
+                      value={formData.responsabilidad_adicional}
+                      onValueChange={(value) => setFormData({ ...formData, responsabilidad_adicional: value })}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Seleccione un grupo" />
+                        <SelectValue placeholder="Seleccione responsabilidad adicional" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="_none">Sin asignar</SelectItem>
-                        {grupos?.map((grupo) => (
-                          <SelectItem key={grupo.id} value={grupo.id}>
-                            Grupo {grupo.numero}
+                        <SelectItem value="_none">Sin responsabilidad adicional</SelectItem>
+                        {RESPONSABILIDADES_ADICIONALES.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  )}
+                )}
 
-                  {mostrarResponsabilidadAdicional && (
-                    <div className="space-y-2">
-                      <Label htmlFor="responsabilidad_adicional">Resp. Adicional</Label>
-                      <Select
-                        value={formData.responsabilidad_adicional}
-                        onValueChange={(value) => setFormData({ ...formData, responsabilidad_adicional: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Seleccione responsabilidad adicional" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="_none">Sin responsabilidad adicional</SelectItem>
-                          {RESPONSABILIDADES_ADICIONALES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {r.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
+                {/* Restricción de Disponibilidad - Solo varones aprobados */}
 
-                  {formData.es_varon && formData.estado_aprobado && !esSuperCircuitoForm && (
-                    <div className={`space-y-2 ${formData.es_publicador_inactivo ? "opacity-50 pointer-events-none" : ""}`}>
-                      <Label htmlFor="restriccion">Disponibilidad</Label>
-                      <Select
-                        value={formData.restriccion_disponibilidad}
-                        onValueChange={(value) => setFormData({ ...formData, restriccion_disponibilidad: value })}
-                        disabled={formData.es_publicador_inactivo || !formData.activo}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Seleccione restricción" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {RESTRICCIONES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {r.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                </div>
+                {formData.es_varon && formData.estado_aprobado && !esSuperCircuitoForm && (
+                  <div className={`space-y-2 ${formData.es_publicador_inactivo ? "opacity-50 pointer-events-none" : ""}`}>
+                    <Label htmlFor="restriccion">Restricción de Disponibilidad</Label>
+                    <Select
+                      value={formData.restriccion_disponibilidad}
+                      onValueChange={(value) => setFormData({ ...formData, restriccion_disponibilidad: value })}
+                      disabled={formData.es_publicador_inactivo || !formData.activo}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione restricción" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RESTRICCIONES.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {/* Asignaciones de Servicio - Solo varones aprobados */}
                 {formData.es_varon && formData.estado_aprobado && !esSuperCircuitoForm && (
