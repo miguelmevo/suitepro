@@ -39,8 +39,9 @@ export function horarioEnFecha(
   fecha: string,
 ): HorarioReunion | undefined {
   if (!cfg) return undefined;
-  const vigentes = cambiosOrdenados(cfg).filter((c) => c.desde <= fecha);
-  return vigentes.length ? vigentes[vigentes.length - 1] : cfg;
+  const vigente = cambiosOrdenados(cfg).filter((c) => c.desde <= fecha).pop();
+  // Los enlaces de Zoom son únicos: no cambian con el horario.
+  return vigente ? { ...vigente, zoom_entre_semana: cfg.zoom_entre_semana, zoom_fin_semana: cfg.zoom_fin_semana } : cfg;
 }
 
 /** Reunión de la semana (lunes a domingo) que contiene `enSemana`, con el horario que le toca. */
@@ -63,70 +64,84 @@ export function reunionDeSemana(
 }
 
 /** Fila de la pantalla de Ajustes. `desde` falta en el horario original. */
-export type FilaHorario = HorarioReunion & { desde?: string };
-
-const POR_DEFECTO: HorarioReunion = {
-  dia_entre_semana: "martes", hora_entre_semana: "19:00",
-  dia_fin_semana: "domingo", hora_fin_semana: "10:00",
-  zoom_entre_semana: "", zoom_fin_semana: "",
-};
-
-/**
- * Ajustes muestra solo dos líneas: el último horario guardado y la siguiente, en blanco, que
- * rige desde el 1 de enero del año que viene. Los anteriores quedan guardados pero no se ven.
- */
-export function filasDeHorario(
-  cfg: ConfigDiasReunion | null | undefined,
-  hoy: string,
-): { actual: FilaHorario; nueva: FilaHorario & { desde: string } } {
-  const ultimo = cambiosOrdenados(cfg).pop();
-  const { cambios: _cambios, ...base } = cfg ?? {};
-  const actual: FilaHorario = { ...POR_DEFECTO, ...(ultimo ?? base) };
-  const anio = Math.max(Number(hoy.slice(0, 4)), Number((ultimo?.desde ?? hoy).slice(0, 4))) + 1;
-  return {
-    actual,
-    nueva: {
-      desde: `${anio}-01-01`,
-      dia_entre_semana: "", hora_entre_semana: "", dia_fin_semana: "", hora_fin_semana: "",
-      zoom_entre_semana: actual.zoom_entre_semana, zoom_fin_semana: actual.zoom_fin_semana,
-    },
-  };
+export interface FilaHorario {
+  desde?: string;
+  dia_entre_semana: string;
+  hora_entre_semana: string;
+  dia_fin_semana: string;
+  hora_fin_semana: string;
 }
 
-/** Arma lo que se guarda a partir de las dos líneas de Ajustes. */
+export type FilaNueva = FilaHorario & { desde: string };
+
+export interface EnlacesZoom {
+  zoom_entre_semana: string;
+  zoom_fin_semana: string;
+}
+
+const fila = (h: HorarioReunion, desde?: string): FilaHorario => ({
+  ...(desde ? { desde } : {}),
+  dia_entre_semana: h.dia_entre_semana || "martes",
+  hora_entre_semana: h.hora_entre_semana || "19:00",
+  dia_fin_semana: h.dia_fin_semana || "domingo",
+  hora_fin_semana: h.hora_fin_semana || "10:00",
+});
+
+/**
+ * Líneas de Ajustes: todos los horarios guardados y, cuando no hay ninguno por empezar, una
+ * en blanco que rige desde el 1 de enero del año siguiente.
+ */
+export function filasDeHorario(cfg: ConfigDiasReunion | null | undefined, hoy: string) {
+  const cambios = cambiosOrdenados(cfg);
+  const filas = [fila(cfg ?? {}), ...cambios.map((c) => fila(c, c.desde))];
+  const ultimo = cambios[cambios.length - 1]?.desde;
+  const pendiente = !!ultimo && ultimo > hoy;
+  const nueva: FilaNueva | null = pendiente
+    ? null
+    : {
+        desde: `${Number(hoy.slice(0, 4)) + 1}-01-01`,
+        dia_entre_semana: "", hora_entre_semana: "", dia_fin_semana: "", hora_fin_semana: "",
+      };
+  const zoom: EnlacesZoom = {
+    zoom_entre_semana: cfg?.zoom_entre_semana ?? "",
+    zoom_fin_semana: cfg?.zoom_fin_semana ?? "",
+  };
+  return { filas, nueva, zoom };
+}
+
+const completos = (f: FilaHorario) =>
+  [f.dia_entre_semana, f.hora_entre_semana, f.dia_fin_semana, f.hora_fin_semana].filter(Boolean).length;
+
+/** Arma lo que se guarda a partir de las líneas de Ajustes. */
 export function armarDiasReunion(
-  cfg: ConfigDiasReunion | null | undefined,
-  actual: FilaHorario,
-  nueva: FilaHorario & { desde: string },
+  filas: FilaHorario[],
+  nueva: FilaNueva | null,
+  zoom: EnlacesZoom,
   hoy: string,
 ): { valor: ConfigDiasReunion; error?: undefined } | { valor?: undefined; error: string } {
-  const cambios = cambiosOrdenados(cfg);
-  const limpiar = (f: FilaHorario) => ({
-    ...f,
-    zoom_entre_semana: f.zoom_entre_semana?.trim() ?? "",
-    zoom_fin_semana: f.zoom_fin_semana?.trim() ?? "",
-  });
-  const { cambios: _cambios, ...guardadoBase } = cfg ?? {};
-  let base: HorarioReunion = guardadoBase;
-
-  const { desde, ...horarioActual } = limpiar(actual);
-  if (cambios.length) {
-    const anterior = cambios[cambios.length - 2];
-    if (!desde || (anterior && desde <= anterior.desde)) return { error: "Revisa la fecha de inicio del horario" };
-    cambios[cambios.length - 1] = { ...horarioActual, desde };
-  } else {
-    base = horarioActual;
+  const [{ desde: _desde, ...base }, ...cambios] = filas;
+  if (filas.some((f) => completos(f) < 4)) return { error: "Completa los días y las horas de cada horario" };
+  if (cambios.some((c, i) => !c.desde || (i > 0 && c.desde <= cambios[i - 1].desde!))) {
+    return { error: "Revisa las fechas de inicio: cada horario debe empezar después del anterior" };
   }
 
-  const llenos = [nueva.dia_entre_semana, nueva.hora_entre_semana, nueva.dia_fin_semana, nueva.hora_fin_semana]
-    .filter(Boolean).length;
-  if (llenos > 0) {
-    if (llenos < 4) return { error: "Completa los dos días y las dos horas del horario nuevo, o déjalo en blanco" };
-    const ultimo = cambios[cambios.length - 1];
-    if (!nueva.desde || nueva.desde <= hoy || (ultimo && nueva.desde <= ultimo.desde)) {
+  if (nueva && completos(nueva) > 0) {
+    if (completos(nueva) < 4) {
+      return { error: "Completa los dos días y las dos horas del horario nuevo, o déjalo en blanco" };
+    }
+    const ultimo = cambios[cambios.length - 1]?.desde;
+    if (!nueva.desde || nueva.desde <= hoy || (ultimo && nueva.desde <= ultimo)) {
       return { error: "El horario nuevo debe regir desde una fecha futura, posterior al horario anterior" };
     }
-    cambios.push(limpiar(nueva) as CambioHorario);
+    cambios.push(nueva);
   }
-  return { valor: cambios.length ? { ...base, cambios } : base };
+
+  return {
+    valor: {
+      ...base,
+      zoom_entre_semana: zoom.zoom_entre_semana.trim(),
+      zoom_fin_semana: zoom.zoom_fin_semana.trim(),
+      ...(cambios.length ? { cambios: cambios as CambioHorario[] } : {}),
+    },
+  };
 }
