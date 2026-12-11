@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState } from "react";
 import { format, startOfWeek, endOfWeek, parseISO, addWeeks, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -10,16 +11,6 @@ import { useParticipantes } from "@/hooks/useParticipantes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useConfiguracionSistema } from "@/hooks/useConfiguracionSistema";
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 // Colores por sección (estándar del Cuaderno de la Reunión)
 const SECTION_COLORS = {
@@ -51,8 +42,7 @@ export function VidaMinisterioSemanal({ publico = false, congregacionId, isOpen,
   const { data: programasAuth, isLoading: loadingProgramasAuth } = useProgramasVidaMinisterio();
   const { participantes: participantesAuth, isLoading: loadingParticipantesAuth } = useParticipantes();
   const { getConfigValue } = useConfiguracionSistema("general");
-  const diaEntreSemanaVyM = (getConfigValue("dias_reunion") as { dia_entre_semana?: string } | undefined)?.dia_entre_semana ?? "martes";
-  const offsetDiaVyM = (DIA_SEMANA_MAP[diaEntreSemanaVyM] ?? 2) - 1;
+  const diasReunionCfg = getConfigValue("dias_reunion") as ConfigDiasReunion | undefined;
 
   // Public RPC
   const pubQuery = useQuery({
@@ -195,7 +185,7 @@ export function VidaMinisterioSemanal({ publico = false, congregacionId, isOpen,
           </div>
         ) : (
           (() => {
-            const fechaReunion = addDays(parseISO(programa.fecha_semana), offsetDiaVyM);
+            const fechaReunion = reunionDeSemana(diasReunionCfg, programa.fecha_semana, "entre").fecha;
             const esHoy = format(hoy, "yyyy-MM-dd") === format(fechaReunion, "yyyy-MM-dd");
             return (
           <div className={`border rounded-lg p-3 space-y-2.5 ${esHoy ? "border-primary bg-primary/5" : ""}`}>

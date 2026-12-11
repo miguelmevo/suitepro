@@ -1,3 +1,4 @@
+import { horarioEnFecha } from "@/lib/horario-reunion";
 import { motivosDeMensaje } from "@/lib/motivosMensaje";
 import { useState, useMemo, useEffect } from "react";
 import { format, addDays, parseISO, startOfMonth, endOfMonth, addMonths, differenceInCalendarDays, isBefore, isAfter, isSameDay } from "date-fns";
@@ -186,29 +187,30 @@ export function ProgramaSemanal({ publico = false, congregacionId, isOpen, onTog
 
   // Obtener mensaje de reunión para una fecha
   const getMensajeReunion = (fecha: string): { mensaje: string; hora: string; zoomUrl?: string } | null => {
-    if (!diasReunionConfig) return null;
+    const horario = horarioEnFecha(diasReunionConfig, fecha);
+    if (!horario) return null;
     
     const date = parseISO(fecha);
     const diaSemana = format(date, "EEEE", { locale: es }).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     
     const normalizar = (dia: string) => dia?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "";
     
-    const diaEntreSemana = normalizar(diasReunionConfig.dia_entre_semana || "");
-    const diaFinSemana = normalizar(diasReunionConfig.dia_fin_semana || "");
+    const diaEntreSemana = normalizar(horario.dia_entre_semana || "");
+    const diaFinSemana = normalizar(horario.dia_fin_semana || "");
     
     if (diaSemana === diaEntreSemana) {
       return {
         mensaje: "Reunión Vida y Ministerio Cristiano",
-        hora: diasReunionConfig.hora_entre_semana || "19:30",
-        zoomUrl: diasReunionConfig.zoom_entre_semana?.trim() || undefined,
+        hora: horario.hora_entre_semana || "19:30",
+        zoomUrl: horario.zoom_entre_semana?.trim() || undefined,
       };
     }
     
     if (diaSemana === diaFinSemana) {
       return {
         mensaje: "Reunión Pública",
-        hora: diasReunionConfig.hora_fin_semana || "18:00",
-        zoomUrl: diasReunionConfig.zoom_fin_semana?.trim() || undefined,
+        hora: horario.hora_fin_semana || "18:00",
+        zoomUrl: horario.zoom_fin_semana?.trim() || undefined,
       };
     }
     

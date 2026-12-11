@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useMemo, useState, useRef, useEffect, Fragment } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -280,11 +281,7 @@ export default function ProgramaAsignacionesServicio() {
   const { configuraciones: cfgAsig } = useConfiguracionSistema("asignaciones");
   const { congregacionActual } = useCongregacion();
 
-  const diasReunion = cfgGeneral?.find((c) => c.clave === "dias_reunion")?.valor as
-    | { dia_entre_semana?: string; dia_fin_semana?: string }
-    | undefined;
-  const diaEntreSemana = diasReunion?.dia_entre_semana || "martes";
-  const diaFinSemana = diasReunion?.dia_fin_semana || "domingo";
+  const diasReunion = cfgGeneral?.find((c) => c.clave === "dias_reunion")?.valor as ConfigDiasReunion | undefined;
 
   const aseoAreasCfg = cfgAsig?.find((c) => c.clave === "aseo_areas")?.valor as { areas?: { label: string }[] } | undefined;
   const aseoAreas = Array.isArray(aseoAreasCfg?.areas) ? aseoAreasCfg!.areas!.slice(0, 5) : [];
@@ -385,8 +382,8 @@ export default function ProgramaAsignacionesServicio() {
   const { data: programasVyM = [] } = useProgramasVidaMinisterio();
 
   const fechasReunion = useMemo(
-    () => getMeetingDatesForMonth(year, month, diaEntreSemana, diaFinSemana),
-    [year, month, diaEntreSemana, diaFinSemana]
+    () => getMeetingDatesForMonth(year, month, diasReunion),
+    [year, month, diasReunion]
   );
 
   // Vida y Ministerio puede quedar "sin reunión" de dos formas: por un día
@@ -399,14 +396,10 @@ export default function ProgramaAsignacionesServicio() {
     const fechasEntreSemana = new Set(
       fechasReunion.filter((f) => f.dia_reunion === "entre_semana").map((f) => f.fecha),
     );
-    // fecha_semana en VyM siempre es el lunes; el día real de reunión sale de
-    // sumarle el offset del día configurado por la congregación.
-    const DIAS_OFFSET: Record<string, number> = { lunes: 0, martes: 1, miercoles: 2, jueves: 3, viernes: 4, sabado: 5, domingo: 6 };
-    const offset = DIAS_OFFSET[diaEntreSemana] ?? 1;
-
     const derivados = (programasVyM as any[]).flatMap((p) => {
       if (!p?.sin_reunion || !p.fecha_semana) return [];
-      const fecha = format(addDays(parseISO(p.fecha_semana), offset), "yyyy-MM-dd");
+      // fecha_semana en VyM es el lunes; el día real depende del horario de esa semana.
+      const fecha = format(reunionDeSemana(diasReunion, p.fecha_semana, "entre").fecha, "yyyy-MM-dd");
       if (!fechasEntreSemana.has(fecha) || yaBloqueadas.has(fecha)) return [];
       const motivos = [p.sin_reunion_motivo, p.sin_reunion_motivo_2].filter(
         (m): m is string => typeof m === "string" && m.trim() !== "",
@@ -425,7 +418,7 @@ export default function ProgramaAsignacionesServicio() {
     });
 
     return [...diasEspecialesAsignados, ...derivados];
-  }, [diasEspecialesAsignados, programasVyM, fechasReunion, diaEntreSemana, congregacionActual?.id]);
+  }, [diasEspecialesAsignados, programasVyM, fechasReunion, diasReunion, congregacionActual?.id]);
 
   const diaEspecialPorFecha = useMemo(() => {
     const m = new Map<string, { slot1?: AsigEspecialSlot; slot2?: AsigEspecialSlot }>();
@@ -459,12 +452,9 @@ export default function ProgramaAsignacionesServicio() {
     reunionPub.forEach((r: any) => {
       ["presidente_id", "orador_id", "orador_suplente_id", "orador_saliente_id", "conductor_atalaya_id", "lector_atalaya_id"].forEach((c) => add(r.fecha, r[c]));
     });
-    // Offset desde lunes (fecha_semana) hasta el día real de reunión entre semana de la congregación
-    const DIAS_OFFSET: Record<string, number> = { lunes: 0, martes: 1, miercoles: 2, jueves: 3, viernes: 4, sabado: 5, domingo: 6 };
-    const offsetEntreSemana = DIAS_OFFSET[diaEntreSemana] ?? 1;
     programasVyM.forEach((p: any) => {
       if (!p.fecha_semana) return;
-      const fechaReunion = format(addDays(parseISO(p.fecha_semana), offsetEntreSemana), "yyyy-MM-dd");
+      const fechaReunion = format(reunionDeSemana(diasReunion, p.fecha_semana, "entre").fecha, "yyyy-MM-dd");
       // Nota: oracion_inicial_id y oracion_final_id NO bloquean asignaciones de servicio
       [p.presidente_id, p.perlas_id, p.encargado_sala_b_id, p.encargado_sala_c_id, p.tesoros?.participante_id, p.lectura_biblica?.participante_id, p.estudio_biblico?.conductor_id, p.estudio_biblico?.lector_id].forEach((id) => add(fechaReunion, id));
       (p.maestros || []).forEach((mm: any) => {
@@ -473,7 +463,7 @@ export default function ProgramaAsignacionesServicio() {
       (p.vida_cristiana || []).forEach((v: any) => add(fechaReunion, v.participante_id));
     });
     return m;
-  }, [reunionPub, programasVyM, diaEntreSemana]);
+  }, [reunionPub, programasVyM, diasReunion]);
 
   // Asignados internos (mismo día, otro slot individual de servicio)
   const asignadosInternosPorFecha = useMemo(() => {
@@ -577,12 +567,12 @@ export default function ProgramaAsignacionesServicio() {
   const prevMonthDate = new Date(year, month - 1, 1);
   const nextMonthDate = new Date(year, month + 1, 1);
   const prevMonthMeetingDates = useMemo(
-    () => getMeetingDatesForMonth(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), diaEntreSemana, diaFinSemana),
-    [prevMonthDate.getFullYear(), prevMonthDate.getMonth(), diaEntreSemana, diaFinSemana]
+    () => getMeetingDatesForMonth(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), diasReunion),
+    [prevMonthDate.getFullYear(), prevMonthDate.getMonth(), diasReunion]
   );
   const nextMonthMeetingDates = useMemo(
-    () => getMeetingDatesForMonth(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), diaEntreSemana, diaFinSemana),
-    [nextMonthDate.getFullYear(), nextMonthDate.getMonth(), diaEntreSemana, diaFinSemana]
+    () => getMeetingDatesForMonth(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), diasReunion),
+    [nextMonthDate.getFullYear(), nextMonthDate.getMonth(), diasReunion]
   );
   const prevBoundaryFecha = prevMonthMeetingDates[prevMonthMeetingDates.length - 1]?.fecha || null;
   const nextBoundaryFecha = nextMonthMeetingDates[0]?.fecha || null;

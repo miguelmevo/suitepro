@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
 import { format, startOfMonth, endOfMonth, eachWeekOfInterval, getDay, addDays, addMonths, parseISO } from "date-fns";
@@ -222,16 +223,6 @@ const MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
 ];
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 export default function ProgramaReunionPublica() {
   const { congregacionActual } = useCongregacion();
@@ -489,8 +480,7 @@ export default function ProgramaReunionPublica() {
 
   // Obtener día de la reunión pública desde configuración general
   const diasReunionConfig = configuraciones?.find(c => c.clave === "dias_reunion");
-  const diaFinSemanaStr = (diasReunionConfig?.valor as { dia_fin_semana?: string })?.dia_fin_semana ?? "domingo";
-  const diaReunion = DIA_SEMANA_MAP[diaFinSemanaStr] ?? 0;
+  const diasReunionValor = diasReunionConfig?.valor as ConfigDiasReunion | undefined;
 
   // Filtrar solo A (Ancianos) y SM (Siervos Ministeriales)
   const participantesElegibles = useMemo(() => {
@@ -560,12 +550,9 @@ export default function ProgramaReunionPublica() {
     const semanas = eachWeekOfInterval({ start: inicio, end: fin }, { weekStartsOn: 1 });
     
     return semanas
-      .map(semana => {
-        const diff = (diaReunion - getDay(semana) + 7) % 7;
-        return addDays(semana, diff);
-      })
+      .map(semana => reunionDeSemana(diasReunionValor, semana, "fin").fecha)
       .filter(fecha => fecha >= inicio && fecha <= fin);
-  }, [mes, anio, diaReunion]);
+  }, [mes, anio, diasReunionValor]);
 
   // El auto-aplicado de días especiales (Ajustes → Días Especiales) ahora
   // lo resuelve un trigger en la base de datos apenas se guarda el cambio

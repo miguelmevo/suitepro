@@ -1,3 +1,4 @@
+import { horarioEnFecha } from "@/lib/horario-reunion";
 import React, { forwardRef, useMemo } from "react";
 import { format, parseISO, startOfMonth, endOfMonth, getDay, eachDayOfInterval, startOfWeek, endOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
@@ -133,18 +134,19 @@ export const ImpresionProgramaCalendario = forwardRef<HTMLDivElement, ImpresionP
 
     // Get meeting info for a date
     const getMensajeReunion = (fecha: string): { texto: string; textoLineas: string[]; hora: string; tipo: "manana" | "tarde" } | null => {
-      if (!diasReunionConfig) return null;
+      const horario = horarioEnFecha(diasReunionConfig, fecha);
+      if (!horario) return null;
       const date = parseISO(fecha);
       const diaSemana = format(date, "EEEE", { locale: es }).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const normalizar = (dia: string) => dia?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "";
       
-      if (diaSemana === normalizar(diasReunionConfig.dia_fin_semana || "")) {
-        const hora = diasReunionConfig.hora_fin_semana || "10:00";
+      if (diaSemana === normalizar(horario.dia_fin_semana || "")) {
+        const hora = horario.hora_fin_semana || "10:00";
         const horaNum = parseInt(hora.split(":")[0], 10);
         return { texto: `REUNIÓN PÚBLICA`, textoLineas: ["REUNIÓN PÚBLICA", `${hora.slice(0, 5)} HORAS`], hora, tipo: horaNum < 12 ? "manana" : "tarde" };
       }
-      if (diaSemana === normalizar(diasReunionConfig.dia_entre_semana || "")) {
-        const hora = diasReunionConfig.hora_entre_semana || "19:30";
+      if (diaSemana === normalizar(horario.dia_entre_semana || "")) {
+        const hora = horario.hora_entre_semana || "19:30";
         return { texto: `REUNIÓN VIDA Y MINISTERIO CRISTIANO`, textoLineas: ["REUNIÓN VIDA Y", "MINISTERIO CRISTIANO", `${hora.slice(0, 5)} HORAS`], hora, tipo: "tarde" };
       }
       return null;

@@ -1,3 +1,4 @@
+import { horarioEnFecha, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -78,19 +79,17 @@ const DIAS_MAP: Record<string, number> = {
 export function getMeetingDatesForMonth(
   year: number,
   monthIndex: number,
-  diaEntreSemana: string,
-  diaFinSemana: string
+  diasReunion: ConfigDiasReunion | undefined
 ): { fecha: string; dia_reunion: "entre_semana" | "fin_semana" }[] {
   const start = startOfMonth(new Date(year, monthIndex, 1));
   const end = endOfMonth(start);
-  const dEs = DIAS_MAP[diaEntreSemana] ?? 2;
-  const dFs = DIAS_MAP[diaFinSemana] ?? 0;
-  return eachDayOfInterval({ start, end })
-    .filter((d) => d.getDay() === dEs || d.getDay() === dFs)
-    .map((d) => ({
-      fecha: format(d, "yyyy-MM-dd"),
-      dia_reunion: d.getDay() === dFs ? ("fin_semana" as const) : ("entre_semana" as const),
-    }));
+  return eachDayOfInterval({ start, end }).flatMap((d): { fecha: string; dia_reunion: "entre_semana" | "fin_semana" }[] => {
+    const fecha = format(d, "yyyy-MM-dd");
+    const horario = horarioEnFecha(diasReunion, fecha);
+    if (d.getDay() === (DIAS_MAP[horario?.dia_fin_semana ?? ""] ?? 0)) return [{ fecha, dia_reunion: "fin_semana" as const }];
+    if (d.getDay() === (DIAS_MAP[horario?.dia_entre_semana ?? ""] ?? 2)) return [{ fecha, dia_reunion: "entre_semana" as const }];
+    return [];
+  });
 }
 
 export function useAsignacionesServicio(year?: number, monthIndex?: number) {

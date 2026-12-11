@@ -1,3 +1,4 @@
+import { horarioEnFecha } from "@/lib/horario-reunion";
 import { useState, useMemo, useEffect, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -351,12 +352,13 @@ export function EstadisticasUso({
     return lista.filter((r) => {
       if (r.es_mensaje_especial || diasCompletos.has(r.fecha)) return false;
       const h = horarios.find((x) => x.id === r.horario_id);
-      if (!h || !diasReunionConfig) return true;
+      const horario = horarioEnFecha(diasReunionConfig, r.fecha);
+      if (!h || !horario) return true;
       const franja = getFranjaHorario(h);
       const dia = norm(format(parseISO(r.fecha), "EEEE", { locale: es }));
-      if (dia === norm(diasReunionConfig.dia_entre_semana)) return franja !== "tarde";
-      if (dia === norm(diasReunionConfig.dia_fin_semana)) {
-        const horaNum = parseInt((diasReunionConfig.hora_fin_semana || "18:00").split(":")[0], 10);
+      if (dia === norm(horario.dia_entre_semana)) return franja !== "tarde";
+      if (dia === norm(horario.dia_fin_semana)) {
+        const horaNum = parseInt((horario.hora_fin_semana || "18:00").split(":")[0], 10);
         return franja !== (horaNum < 12 ? "manana" : "tarde");
       }
       return true;

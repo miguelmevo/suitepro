@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { forwardRef } from "react";
 import { format, parseISO, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -9,21 +10,10 @@ interface Props {
   participantes: Participante[];
   congregacionNombre: string;
   mesAnio: string;
-  horaInicio?: string;
+  /** Días y horas de reunión; cada semana usa el horario que rige en su fecha. */
+  diasReunion?: ConfigDiasReunion;
   consejoMaestrosMins?: number;
-  /** Día configurado de reunión entre semana (ej. "martes", "miercoles"). Default "martes". */
-  diaEntreSemana?: string;
 }
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 // Colores fijos por sección
 const COLOR_TESOROS = "#575A5C";
@@ -65,7 +55,7 @@ function addMins(hhmm: string, mins: number): string {
 }
 
 export const ImpresionVidaMinisterio = forwardRef<HTMLDivElement, Props>(
-  ({ programas, participantes, congregacionNombre, mesAnio, horaInicio = "19:30", consejoMaestrosMins = 0, diaEntreSemana = "martes" }, ref) => {
+  ({ programas, participantes, congregacionNombre, mesAnio, consejoMaestrosMins = 0, diasReunion }, ref) => {
     const getNombre = (id: string | null | undefined) => {
       if (!id) return "—";
       const p = participantes.find((x) => x.id === id);
@@ -77,9 +67,9 @@ export const ImpresionVidaMinisterio = forwardRef<HTMLDivElement, Props>(
       chunks.push(programas.slice(i, i + 2));
     }
 
-    const offsetDia = (DIA_SEMANA_MAP[diaEntreSemana] ?? 2) - 1;
     const renderSemana = (programa: ProgramaVidaMinisterio) => {
-      const fechaReunion = addDays(parseISO(programa.fecha_semana), offsetDia);
+      const { fecha: fechaReunion, horario } = reunionDeSemana(diasReunion, programa.fecha_semana, "entre");
+      const horaInicio = horario?.hora_entre_semana || "19:30";
       const diaMes = format(fechaReunion, "d 'de' MMMM", { locale: es });
       const lecturaSemana = programa.lectura_semana || "";
 

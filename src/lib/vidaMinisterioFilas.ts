@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { format, parseISO, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import type { ProgramaVidaMinisterio } from "@/types/vida-ministerio";
@@ -9,16 +10,6 @@ import type { ProgramaVidaMinisterio } from "@/types/vida-ministerio";
  * allá (duraciones por defecto, orden de la visita del superintendente, etc.)
  * hay que cambiarlas también acá. Ver docs/pdf-vida-ministerio.md.
  */
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 export const COLOR_TESOROS = "#575A5C";
 export const COLOR_MAESTROS = "#BF8900";
@@ -54,10 +45,9 @@ export type SemanaVym =
 
 export interface ContextoVym {
   getNombre: (id: string | null | undefined) => string;
-  horaInicio?: string;
+  /** Días y horas de reunión; cada semana usa el horario que rige en su fecha. */
+  diasReunion?: ConfigDiasReunion;
   consejoMaestrosMins?: number;
-  /** Día configurado de reunión entre semana (ej. "martes"). */
-  diaEntreSemana?: string;
 }
 
 function limpiarTitulo(s: string | null | undefined): string {
@@ -91,11 +81,10 @@ function addMins(hhmm: string, mins: number): string {
 
 export function construirSemanaVym(programa: ProgramaVidaMinisterio, ctx: ContextoVym): SemanaVym {
   const { getNombre } = ctx;
-  const horaInicio = ctx.horaInicio ?? "19:30";
   const consejoMaestrosMins = ctx.consejoMaestrosMins ?? 0;
-  const offsetDia = (DIA_SEMANA_MAP[ctx.diaEntreSemana ?? "martes"] ?? 2) - 1;
+  const { fecha: fechaReunion, horario } = reunionDeSemana(ctx.diasReunion, programa.fecha_semana, "entre");
+  const horaInicio = horario?.hora_entre_semana || "19:30";
 
-  const fechaReunion = addDays(parseISO(programa.fecha_semana), offsetDia);
   const fecha = format(fechaReunion, "d 'de' MMMM", { locale: es }).toUpperCase();
   const lectura = (programa.lectura_semana || "").toUpperCase();
 

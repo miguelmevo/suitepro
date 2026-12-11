@@ -1,3 +1,4 @@
+import { horarioEnFecha } from "@/lib/horario-reunion";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { HorarioSalida, ProgramaConDetalles, PuntoEncuentro, Territorio, etiquetaPuntoPorModalidad, esIndividualSinDetalle, CAPITAN_POR_GRUPO, ETIQUETA_INDIVIDUAL_SIN_DETALLE, textoHora, capitanPorGrupo, visitaSSDe, territoriosDeAsignacion } from "@/types/programa-predicacion";
@@ -315,18 +316,19 @@ export function generarFilasPrograma({
   };
 
   const getMensajeReunion = (fecha: string): { mensaje: string; tipo: "manana" | "tarde" | "completo" } | null => {
-    if (!diasReunionConfig) return null;
+    const horario = horarioEnFecha(diasReunionConfig, fecha);
+    if (!horario) return null;
     
     const date = parseISO(fecha);
     const diaSemana = format(date, "EEEE", { locale: es }).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     
     const normalizar = (dia: string) => dia?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "";
     
-    const diaEntreSemana = normalizar(diasReunionConfig.dia_entre_semana || "");
-    const diaFinSemana = normalizar(diasReunionConfig.dia_fin_semana || "");
+    const diaEntreSemana = normalizar(horario.dia_entre_semana || "");
+    const diaFinSemana = normalizar(horario.dia_fin_semana || "");
     
     if (diaSemana === diaEntreSemana) {
-      const hora = diasReunionConfig.hora_entre_semana || "19:30";
+      const hora = horario.hora_entre_semana || "19:30";
       return {
         mensaje: `REUNIÓN VIDA Y MINISTERIO CRISTIANO ${hora} HRAS.`,
         tipo: "tarde"
@@ -334,7 +336,7 @@ export function generarFilasPrograma({
     }
     
     if (diaSemana === diaFinSemana) {
-      const hora = diasReunionConfig.hora_fin_semana || "18:00";
+      const hora = horario.hora_fin_semana || "18:00";
       const horaNum = parseInt(hora.split(":")[0], 10);
       return {
         mensaje: `REUNIÓN PÚBLICA ${hora} HRAS.`,

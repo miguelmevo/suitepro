@@ -1,3 +1,4 @@
+import { fechaReunion } from "../_shared/horario-reunion.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.87.0";
 
@@ -9,26 +10,6 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
-
-const DIA_A_INDICE: Record<string, number> = {
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-  domingo: 0,
-};
-
-function fechaReunionEnSemana(fechaSemanaISO: string, diaReunion: string): string {
-  // fechaSemanaISO es siempre un lunes. Se suma el offset del día de reunión.
-  const lunes = new Date(fechaSemanaISO + "T00:00:00Z");
-  const indiceObjetivo = DIA_A_INDICE[diaReunion] ?? 2; // martes por defecto
-  const offset = indiceObjetivo === 0 ? 6 : indiceObjetivo - 1; // domingo cierra la semana
-  const resultado = new Date(lunes);
-  resultado.setUTCDate(lunes.getUTCDate() + offset);
-  return resultado.toISOString().slice(0, 10);
-}
 
 /** Recorre un objeto/array de asignaciones y junta todo valor de un campo
  * que termine en "_id" salvo los identificadores propios de la fila
@@ -128,11 +109,9 @@ serve(async (req: Request): Promise<Response> => {
         .from("configuracion_sistema")
         .select("valor")
         .eq("congregacion_id", cong.id)
-        .eq("programa_tipo", "predicacion")
+        .eq("programa_tipo", "general")
         .eq("clave", "dias_reunion")
         .maybeSingle();
-
-      const diaEntreSemana = (cfgDias?.valor as any)?.dia_entre_semana ?? "martes";
 
       const { data: programasVym } = await serviceClient
         .from("programa_vida_ministerio")
@@ -143,7 +122,7 @@ serve(async (req: Request): Promise<Response> => {
 
       const idsVym = new Set<string>();
       for (const programa of programasVym ?? []) {
-        if (fechaReunionEnSemana(programa.fecha_semana as string, diaEntreSemana) === hoy) {
+        if (fechaReunion(cfgDias?.valor, programa.fecha_semana as string, "entre") === hoy) {
           extraerParticipanteIds(programa, CAMPOS_EXCLUIDOS, idsVym);
         }
       }
