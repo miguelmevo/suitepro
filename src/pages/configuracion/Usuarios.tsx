@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Search, Shield, UserCog, UserCheck, UserX, Clock, Trash2, AlertTriangle, KeyRound, Eye } from "lucide-react";
+import { FileSpreadsheet, Loader2, Search, Shield, UserCog, UserCheck, UserX, Clock, Trash2, AlertTriangle, KeyRound, Eye } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,6 +59,7 @@ import { usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
 import { aplicarPerfilesAUsuario } from "@/lib/aplicarPerfiles";
 import { iniciarImpersonacion } from "@/lib/impersonacion";
 import { PerfilesTab } from "@/components/usuarios/PerfilesTab";
+import { DetalleUsuariosTab } from "@/components/usuarios/DetalleUsuariosTab";
 import { usePerfilesAsignadosCongregacion } from "@/hooks/usePerfilesAsignados";
 import { usePermisos } from "@/hooks/usePermisos";
 
@@ -771,6 +772,12 @@ export default function Usuarios() {
             <Shield className="h-4 w-4" />
             Perfiles
           </TabsTrigger>
+          {esAdminLegacy && (
+            <TabsTrigger value="detalle" className="gap-2">
+              <FileSpreadsheet className="h-4 w-4" />
+              Detalle Usuarios
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="pendientes">
@@ -1201,6 +1208,21 @@ export default function Usuarios() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {esAdminLegacy && congregacionId && currentUser?.id && (
+          <TabsContent value="detalle" className="mt-4">
+            <DetalleUsuariosTab
+              users={users as any}
+              congregacionId={congregacionId}
+              congregacionNombre={congregacionActual?.nombre ?? ""}
+              currentUserId={currentUser.id}
+              roleLabels={ROLE_LABELS}
+              perfilesAsignadosMap={perfilesAsignadosMap}
+              consentimientoMap={consentimientoMap}
+              getParticipanteVinculado={getParticipanteVinculado}
+            />
           </TabsContent>
         )}
 
