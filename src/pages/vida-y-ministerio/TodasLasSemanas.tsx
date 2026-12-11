@@ -1,3 +1,4 @@
+import { type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -168,9 +169,7 @@ export default function TodasLasSemanasVidaMinisterio() {
   const { configuraciones: configsVyM } = useConfiguracionSistema("vida_ministerio");
   const diasReunionConfig = configuraciones?.find(
     (c) => c.programa_tipo === "general" && c.clave === "dias_reunion"
-  )?.valor as { hora_entre_semana?: string; dia_entre_semana?: string } | undefined;
-  const horaInicio = diasReunionConfig?.hora_entre_semana || "19:30";
-  const diaEntreSemana = diasReunionConfig?.dia_entre_semana || "martes";
+  )?.valor as ConfigDiasReunion | undefined;
   const consejoMaestrosMins =
     (configsVyM?.find((c) => c.clave === "consejo_presidente_maestros")?.valor as { minutos?: number } | undefined)?.minutos ?? 0;
   const programasDelMes = useMemo(() => {
@@ -410,8 +409,7 @@ export default function TodasLasSemanasVidaMinisterio() {
                 participantes={participantes as any}
                 congregacionNombre={congregacionActual?.nombre || ""}
                 mesAnio={nombreMes}
-                horaInicio={horaInicio}
-                diaEntreSemana={diaEntreSemana}
+                diasReunion={diasReunionConfig}
                 consejoMaestrosMins={consejoMaestrosMins}
               />
             ) : (

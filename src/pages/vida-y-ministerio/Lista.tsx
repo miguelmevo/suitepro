@@ -1,3 +1,4 @@
+import { type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useMemo, useRef, useState } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
 import { useNavigate } from "react-router-dom";
@@ -108,9 +109,7 @@ export default function ListaVidaMinisterio() {
   // Hora de inicio reunión entre semana desde configuración
   const diasReunionConfig = configuraciones?.find(
     (c) => c.programa_tipo === "general" && c.clave === "dias_reunion"
-  )?.valor as { hora_entre_semana?: string; dia_entre_semana?: string } | undefined;
-  const horaInicio = diasReunionConfig?.hora_entre_semana || "19:30";
-  const diaEntreSemana = diasReunionConfig?.dia_entre_semana || "martes";
+  )?.valor as ConfigDiasReunion | undefined;
 
   // Minutos de consejo del presidente para Seamos Mejores Maestros (no visibles, solo cálculo)
   const consejoMaestrosMins =
@@ -185,8 +184,7 @@ export default function ListaVidaMinisterio() {
       programas: programasDelMes,
       participantes: (participantes || []) as any,
       congregacionNombre: congregacionActual?.nombre || "",
-      horaInicio,
-      diaEntreSemana,
+      diasReunion: diasReunionConfig,
       consejoMaestrosMins,
     });
 
@@ -434,8 +432,7 @@ export default function ListaVidaMinisterio() {
           participantes={participantes || []}
           congregacionNombre={congregacionActual?.nombre || ""}
           mesAnio={nombreMes}
-          horaInicio={horaInicio}
-          diaEntreSemana={diaEntreSemana}
+          diasReunion={diasReunionConfig}
           consejoMaestrosMins={consejoMaestrosMins}
         />
       </div>
@@ -459,8 +456,7 @@ export default function ListaVidaMinisterio() {
           participantes={participantes || []}
           congregacionNombre={congregacionActual?.nombre || ""}
           mesAnio={nombreMes}
-          horaInicio={horaInicio}
-          diaEntreSemana={diaEntreSemana}
+          diasReunion={diasReunionConfig}
           consejoMaestrosMins={consejoMaestrosMins}
         />
       </div>
@@ -679,8 +675,7 @@ export default function ListaVidaMinisterio() {
                 participantes={participantes as any}
                 congregacionNombre={congregacionActual?.nombre || ""}
                 mesAnio={nombreMes}
-                horaInicio={horaInicio}
-          diaEntreSemana={diaEntreSemana}
+                diasReunion={diasReunionConfig}
                 consejoMaestrosMins={consejoMaestrosMins}
               />
             ) : (

@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, addMonths, parseISO, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -18,16 +19,6 @@ import { useGruposPredicacion } from "@/hooks/useGruposPredicacion";
 import { debeMostrarMesSiguiente, ConfigPublicacionAnticipada } from "@/lib/publicacion-anticipada";
 import { textoHora } from "@/types/programa-predicacion";
 
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
-
 interface AsignacionItem {
   id: string;
   fecha: string;
@@ -43,8 +34,7 @@ export function MisAsignaciones() {
   const hoy = new Date();
   const hoyStr = format(hoy, "yyyy-MM-dd");
   const { getConfigValue } = useConfiguracionSistema("general");
-  const diaEntreSemanaVyM = (getConfigValue("dias_reunion") as { dia_entre_semana?: string } | undefined)?.dia_entre_semana ?? "martes";
-  const offsetDiaVyM = (DIA_SEMANA_MAP[diaEntreSemanaVyM] ?? 2) - 1;
+  const diasReunionCfg = getConfigValue("dias_reunion") as ConfigDiasReunion | undefined;
 
   // Rango: desde hoy hasta fin del próximo mes (cubrir 2 meses)
   const mesActual = hoy;
@@ -235,7 +225,7 @@ export function MisAsignaciones() {
     programasVyM.forEach((prog: any) => {
       if (!prog.fecha_semana) return;
       // fecha_semana es siempre el lunes; el offset lleva al día real configurado
-      const fechaReunion = addDays(parseISO(prog.fecha_semana), offsetDiaVyM);
+      const fechaReunion = reunionDeSemana(diasReunionCfg, prog.fecha_semana, "entre").fecha;
       const fechaReunionStr = format(fechaReunion, "yyyy-MM-dd");
       if (fechaReunionStr < hoyStr) return;
       const fechaFormateada = format(fechaReunion, "EEEE d 'de' MMM", { locale: es });

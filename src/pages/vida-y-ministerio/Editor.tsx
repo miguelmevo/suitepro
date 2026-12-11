@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 // Nota: navegación interna interceptada por listener de clicks (sin useBlocker).
@@ -106,16 +107,6 @@ function getMonday(date: Date) {
 function fechaInputToISO(s: string): string {
   return s;
 }
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 interface EditorVidaMinisterioProps {
   /** Fecha (lunes, YYYY-MM-DD) a editar. Si se omite, se toma del parámetro de ruta. */
@@ -315,20 +306,16 @@ const EditorVidaMinisterio = forwardRef<EditorVidaMinisterioHandle, EditorVidaMi
 
   const { participantes = [] } = useParticipantes();
   const { getConfigValue: getConfigGeneral } = useConfiguracionSistema("general");
-  const diasReunionConfig = getConfigGeneral("dias_reunion") as
-    | { hora_entre_semana?: string; dia_entre_semana?: string }
-    | undefined;
-  const horaInicioVyM = diasReunionConfig?.hora_entre_semana || "19:30";
-  const diaReunionVyM = DIA_SEMANA_MAP[diasReunionConfig?.dia_entre_semana ?? "martes"] ?? 2;
-  const fechaReunionVyM = useMemo(() => {
+  const diasReunionConfig = getConfigGeneral("dias_reunion") as ConfigDiasReunion | undefined;
+  const reunionVyM = useMemo(() => {
     try {
-      const lunes = parseISO(fechaSemana);
-      // fechaSemana siempre cae en lunes (día 1); el offset lleva al día real configurado.
-      return addDays(lunes, diaReunionVyM - 1);
+      return reunionDeSemana(diasReunionConfig, fechaSemana, "entre");
     } catch {
       return null;
     }
-  }, [fechaSemana, diaReunionVyM]);
+  }, [diasReunionConfig, fechaSemana]);
+  const horaInicioVyM = reunionVyM?.horario?.hora_entre_semana || "19:30";
+  const fechaReunionVyM = reunionVyM?.fecha ?? null;
   const consejoMaestrosMins = (getConfigValue("consejo_presidente_maestros")?.minutos as number | undefined) ?? 0;
   const mesAnioVyM = useMemo(() => {
     if (!fechaReunionVyM) return "";
@@ -1813,8 +1800,7 @@ const EditorVidaMinisterio = forwardRef<EditorVidaMinisterioHandle, EditorVidaMi
                 participantes={participantes as any}
                 congregacionNombre={congregacionActual?.nombre || ""}
                 mesAnio={mesAnioVyM}
-                horaInicio={horaInicioVyM}
-                diaEntreSemana={diasReunionConfig?.dia_entre_semana || "martes"}
+                diasReunion={diasReunionConfig}
                 consejoMaestrosMins={consejoMaestrosMins}
               />
             ) : (

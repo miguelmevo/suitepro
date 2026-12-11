@@ -3,6 +3,7 @@
 // de "publicación anticipada" configurado, así que el aviso se envía recién ese día
 // (la tarea diaria revisa los pendientes). Cada programa se avisa una sola vez
 // (programas_publicados.aviso_enviado_at).
+import { fechaReunion } from "../_shared/horario-reunion.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.87.0";
 
@@ -29,10 +30,6 @@ const CONFIG_POR_TIPO: Record<string, string> = {
   reunion_publica: "reunion_publica",
 };
 
-const DIA_A_INDICE: Record<string, number> = {
-  lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, domingo: 0,
-};
-
 const TIPOS_SERVICIO: Record<string, string> = {
   audio: "Audio", video: "Video", zoom: "Zoom", plataforma: "Plataforma",
   pasillo_1: "Mic. Pasillo #1", pasillo_2: "Mic. Pasillo #2", acomodador_auditorio: "Auditorio",
@@ -49,14 +46,6 @@ function diaTexto(fechaISO: string): string {
     new Date(fechaISO + "T12:00:00Z"),
   );
   return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-function fechaReunionEnSemana(fechaSemanaISO: string, diaReunion: string): string {
-  const lunes = new Date(fechaSemanaISO + "T00:00:00Z");
-  const indice = DIA_A_INDICE[diaReunion] ?? 2;
-  const offset = indice === 0 ? 6 : indice - 1;
-  lunes.setUTCDate(lunes.getUTCDate() + offset);
-  return lunes.toISOString().slice(0, 10);
 }
 
 async function notificar(payload: Record<string, unknown>) {
@@ -247,7 +236,6 @@ async function asignacionesDelPrograma(sb: any, prog: any): Promise<Map<string, 
       .eq("programa_tipo", "general")
       .eq("clave", "dias_reunion")
       .maybeSingle();
-    const dia = (cfg?.valor as any)?.dia_entre_semana ?? "martes";
     const desde = new Date(ini + "T00:00:00Z");
     desde.setUTCDate(desde.getUTCDate() - 7);
     const { data } = await sb
@@ -259,7 +247,7 @@ async function asignacionesDelPrograma(sb: any, prog: any): Promise<Map<string, 
       .lte("fecha_semana", fin);
     for (const p of data ?? []) {
       if (!p.fecha_semana) continue;
-      const f = fechaReunionEnSemana(p.fecha_semana, dia);
+      const f = fechaReunion(cfg?.valor, p.fecha_semana, "entre");
       if (f < ini || f > fin) continue;
       add(p.presidente_id, f, "Presidente");
       add(p.oracion_inicial_id, f, "Oración Inicial");

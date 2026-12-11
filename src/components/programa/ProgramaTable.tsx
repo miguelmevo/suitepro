@@ -1,3 +1,4 @@
+import { horarioEnFecha } from "@/lib/horario-reunion";
 import { motivosDeMensaje } from "@/lib/motivosMensaje";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -545,18 +546,19 @@ export function ProgramaTable({
 
   // Función para verificar si es día de reunión y en qué horario
   const getMensajeReunion = (fecha: string): { mensaje: string; bloqueoTipo: "manana" | "tarde" } | null => {
-    if (!diasReunionConfig) return null;
+    const horario = horarioEnFecha(diasReunionConfig, fecha);
+    if (!horario) return null;
     
     const { diaSemanaKey } = formatDia(fecha);
     
     // Normalizar el día configurado para comparación
     const normalizar = (dia: string) => dia?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "";
     
-    const diaEntreSemana = normalizar(diasReunionConfig.dia_entre_semana || "");
-    const diaFinSemana = normalizar(diasReunionConfig.dia_fin_semana || "");
+    const diaEntreSemana = normalizar(horario.dia_entre_semana || "");
+    const diaFinSemana = normalizar(horario.dia_fin_semana || "");
     
     if (diaSemanaKey === diaEntreSemana) {
-      const hora = diasReunionConfig.hora_entre_semana || "19:00";
+      const hora = horario.hora_entre_semana || "19:00";
       const horaNum = parseInt(hora.split(":")[0], 10);
       return {
         mensaje: `REUNIÓN VIDA Y MINISTERIO CRISTIANO ${hora}`,
@@ -565,7 +567,7 @@ export function ProgramaTable({
     }
     
     if (diaSemanaKey === diaFinSemana) {
-      const hora = diasReunionConfig.hora_fin_semana || "10:00";
+      const hora = horario.hora_fin_semana || "10:00";
       const horaNum = parseInt(hora.split(":")[0], 10);
       return {
         mensaje: `REUNIÓN PÚBLICA - ${hora}`,

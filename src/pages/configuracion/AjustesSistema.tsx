@@ -1,3 +1,5 @@
+import { HorariosReunion } from "@/components/configuracion/HorariosReunion";
+import { armarDiasReunion, cambiosOrdenados, filasDeHorario, type ConfigDiasReunion, type FilaHorario } from "@/lib/horario-reunion";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Settings, Save, Info, Globe, Calendar, Plus, Pencil, Trash2, X, Check, Building, Palette, Users, Link2, FileText } from "lucide-react";
@@ -39,15 +41,7 @@ const BLOQUEO_OPTIONS = [
   { value: "tarde", label: "Solo tarde" },
 ];
 
-const DIAS_SEMANA = [
-  { value: "lunes", label: "Lunes" },
-  { value: "martes", label: "Martes" },
-  { value: "miercoles", label: "Miércoles" },
-  { value: "jueves", label: "Jueves" },
-  { value: "viernes", label: "Viernes" },
-  { value: "sabado", label: "Sábado" },
-  { value: "domingo", label: "Domingo" },
-];
+const hoyISO = () => format(new Date(), "yyyy-MM-dd");
 
 const GRUPOS_OPTIONS = Array.from({ length: 20 }, (_, i) => ({
   value: String(i + 1),
@@ -348,12 +342,15 @@ export default function AjustesSistema() {
   // Estado para configuración General (transversal)
   const [nombreCongregacion, setNombreCongregacion] = useState("");
   const [colorPrimario, setColorPrimario] = useState("blue");
-  const [diaEntreSemana, setDiaEntreSemana] = useState("martes");
-  const [horaEntreSemana, setHoraEntreSemana] = useState("19:00");
-  const [diaFinSemana, setDiaFinSemana] = useState("domingo");
-  const [horaFinSemana, setHoraFinSemana] = useState("10:00");
-  const [zoomEntreSemana, setZoomEntreSemana] = useState("");
-  const [zoomFinSemana, setZoomFinSemana] = useState("");
+  const [diasGuardado, setDiasGuardado] = useState<ConfigDiasReunion | undefined>();
+  const [horarioActual, setHorarioActual] = useState<FilaHorario>(() => filasDeHorario(undefined, hoyISO()).actual);
+  const [horarioNuevo, setHorarioNuevo] = useState(() => filasDeHorario(undefined, hoyISO()).nueva);
+  const cargarHorarios = (valor: ConfigDiasReunion | undefined) => {
+    const filas = filasDeHorario(valor, hoyISO());
+    setDiasGuardado(valor);
+    setHorarioActual(filas.actual);
+    setHorarioNuevo(filas.nueva);
+  };
   const [numeroGrupos, setNumeroGrupos] = useState("10");
   const [diaCierreProgramas, setDiaCierreProgramas] = useState("20");
 
@@ -424,14 +421,7 @@ export default function AjustesSistema() {
       const diasReunion = configuraciones.find(
         (c) => c.programa_tipo === "general" && c.clave === "dias_reunion"
       );
-      if (diasReunion?.valor) {
-        setDiaEntreSemana(diasReunion.valor.dia_entre_semana || "martes");
-        setHoraEntreSemana(diasReunion.valor.hora_entre_semana || "19:00");
-        setDiaFinSemana(diasReunion.valor.dia_fin_semana || "domingo");
-        setHoraFinSemana(diasReunion.valor.hora_fin_semana || "10:00");
-        setZoomEntreSemana(diasReunion.valor.zoom_entre_semana || "");
-        setZoomFinSemana(diasReunion.valor.zoom_fin_semana || "");
-      }
+      cargarHorarios(diasReunion?.valor as ConfigDiasReunion | undefined);
 
       const gruposConfig = configuraciones.find(
         (c) => c.programa_tipo === "general" && c.clave === "numero_grupos"
@@ -634,6 +624,13 @@ export default function AjustesSistema() {
   }, [configuraciones]);
 
   const handleGuardarGeneral = async () => {
+    // Se valida antes de guardar nada.
+    const dias = armarDiasReunion(diasGuardado, horarioActual, horarioNuevo, hoyISO());
+    if (dias.error !== undefined) {
+      toast({ title: dias.error, variant: "destructive" });
+      return;
+    }
+
     // Guardar nombre de la congregación (siempre en mayúsculas)
     await actualizarConfiguracion.mutateAsync({
       programaTipo: "general",
@@ -663,14 +660,7 @@ export default function AjustesSistema() {
     await actualizarConfiguracion.mutateAsync({
       programaTipo: "general",
       clave: "dias_reunion",
-      valor: {
-        dia_entre_semana: diaEntreSemana,
-        hora_entre_semana: horaEntreSemana,
-        dia_fin_semana: diaFinSemana,
-        hora_fin_semana: horaFinSemana,
-        zoom_entre_semana: zoomEntreSemana.trim(),
-        zoom_fin_semana: zoomFinSemana.trim(),
-      },
+      valor: dias.valor,
     });
     await actualizarConfiguracion.mutateAsync({
       programaTipo: "general",
@@ -1021,88 +1011,17 @@ export default function AjustesSistema() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label>Día Entre Semana</Label>
-                      <Select value={diaEntreSemana} onValueChange={setDiaEntreSemana}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DIAS_SEMANA.map((dia) => (
-                            <SelectItem key={dia.value} value={dia.value}>
-                              {dia.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Hora</Label>
-                      <Input
-                        type="time"
-                        value={horaEntreSemana}
-                        onChange={(e) => setHoraEntreSemana(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Reunión Vida y Ministerio Cristiano</p>
-                  <div className="space-y-2">
-                    <Label>Link de Zoom (entre semana)</Label>
-                    <Input
-                      type="url"
-                      placeholder="https://zoom.us/j/123456789"
-                      value={zoomEntreSemana}
-                      onChange={(e) => setZoomEntreSemana(e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Se mostrará como "Unirse a la reunión por Zoom" en la tarjeta del programa.
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label>Día Fin de Semana</Label>
-                      <Select value={diaFinSemana} onValueChange={setDiaFinSemana}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DIAS_SEMANA.map((dia) => (
-                            <SelectItem key={dia.value} value={dia.value}>
-                              {dia.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Hora</Label>
-                      <Input
-                        type="time"
-                        value={horaFinSemana}
-                        onChange={(e) => setHoraFinSemana(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Reunión Pública</p>
-                  <div className="space-y-2">
-                    <Label>Link de Zoom (fin de semana)</Label>
-                    <Input
-                      type="url"
-                      placeholder="https://zoom.us/j/987654321"
-                      value={zoomFinSemana}
-                      onChange={(e) => setZoomFinSemana(e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Se mostrará como "Unirse a la reunión por Zoom" en la tarjeta del programa.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <HorariosReunion
+                guardado={diasGuardado}
+                actual={horarioActual}
+                nueva={horarioNuevo}
+                onChangeActual={setHorarioActual}
+                onChangeNueva={setHorarioNuevo}
+                onQuitarActual={() =>
+                  cargarHorarios({ ...diasGuardado, cambios: cambiosOrdenados(diasGuardado).slice(0, -1) })
+                }
+                disabled={!puedeEditarGeneral}
+              />
             </CardContent>
           </Card>
 

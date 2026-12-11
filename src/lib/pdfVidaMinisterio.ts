@@ -1,3 +1,4 @@
+import { type ConfigDiasReunion } from "@/lib/horario-reunion";
 import jsPDF from "jspdf";
 import type { ProgramaVidaMinisterio } from "@/types/vida-ministerio";
 import type { Participante } from "@/types/grupos-servicio";
@@ -45,9 +46,9 @@ export interface OpcionesPdfVym {
   programas: ProgramaVidaMinisterio[];
   participantes: Participante[];
   congregacionNombre: string;
-  horaInicio?: string;
+  /** Días y horas de reunión; cada semana usa el horario que rige en su fecha. */
+  diasReunion?: ConfigDiasReunion;
   consejoMaestrosMins?: number;
-  diaEntreSemana?: string;
 }
 
 class Dibujante {
@@ -267,9 +268,8 @@ export function generarPdfVidaMinisterio({
   programas,
   participantes,
   congregacionNombre,
-  horaInicio,
   consejoMaestrosMins,
-  diaEntreSemana,
+  diasReunion,
 }: OpcionesPdfVym): jsPDF {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
   const getNombre = (id: string | null | undefined) => {
@@ -277,7 +277,7 @@ export function generarPdfVidaMinisterio({
     const p = participantes.find((x) => x.id === id);
     return p ? `${p.nombre} ${p.apellido}` : "—";
   };
-  const semanas = programas.map((p) => construirSemanaVym(p, { getNombre, horaInicio, consejoMaestrosMins, diaEntreSemana }));
+  const semanas = programas.map((p) => construirSemanaVym(p, { getNombre, consejoMaestrosMins, diasReunion }));
 
   for (let i = 0; i < semanas.length; i += SEMANAS_POR_PAGINA) {
     const grupo = semanas.slice(i, i + SEMANAS_POR_PAGINA);

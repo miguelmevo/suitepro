@@ -1,0 +1,132 @@
+import { addDays, format, parseISO, startOfWeek } from "date-fns";
+
+/**
+ * Días y horas de reunión con fecha de inicio. La configuración "dias_reunion" guarda el
+ * horario original en la raíz y cada cambio posterior en `cambios`; nada se borra, para que
+ * los programas antiguos sigan mostrando el horario que tenían.
+ * Hay una copia de esta regla en supabase/functions/_shared/horario-reunion.ts y en la
+ * función SQL fecha_reunion_vigente.
+ */
+export interface HorarioReunion {
+  dia_entre_semana?: string;
+  hora_entre_semana?: string;
+  dia_fin_semana?: string;
+  hora_fin_semana?: string;
+  zoom_entre_semana?: string;
+  zoom_fin_semana?: string;
+}
+
+export interface CambioHorario extends HorarioReunion {
+  /** "yyyy-MM-dd": primer día en que rige. */
+  desde: string;
+}
+
+export interface ConfigDiasReunion extends HorarioReunion {
+  cambios?: CambioHorario[];
+}
+
+/** Desde el lunes de la semana. */
+const OFFSET: Record<string, number> = {
+  lunes: 0, martes: 1, miercoles: 2, jueves: 3, viernes: 4, sabado: 5, domingo: 6,
+};
+
+export const cambiosOrdenados = (cfg: ConfigDiasReunion | null | undefined): CambioHorario[] =>
+  [...(cfg?.cambios ?? [])].sort((a, b) => a.desde.localeCompare(b.desde));
+
+/** Horario que rige en una fecha "yyyy-MM-dd". */
+export function horarioEnFecha(
+  cfg: ConfigDiasReunion | null | undefined,
+  fecha: string,
+): HorarioReunion | undefined {
+  if (!cfg) return undefined;
+  const vigentes = cambiosOrdenados(cfg).filter((c) => c.desde <= fecha);
+  return vigentes.length ? vigentes[vigentes.length - 1] : cfg;
+}
+
+/** Reunión de la semana (lunes a domingo) que contiene `enSemana`, con el horario que le toca. */
+export function reunionDeSemana(
+  cfg: ConfigDiasReunion | null | undefined,
+  enSemana: Date | string,
+  tipo: "entre" | "fin",
+): { fecha: Date; horario: HorarioReunion | undefined } {
+  const lunes = startOfWeek(typeof enSemana === "string" ? parseISO(enSemana) : enSemana, { weekStartsOn: 1 });
+  const fechaCon = (h: HorarioReunion | undefined) => {
+    const dia = tipo === "entre" ? h?.dia_entre_semana : h?.dia_fin_semana;
+    return addDays(lunes, OFFSET[dia ?? ""] ?? (tipo === "entre" ? 1 : 6));
+  };
+  for (const cambio of cambiosOrdenados(cfg).reverse()) {
+    const fecha = fechaCon(cambio);
+    if (format(fecha, "yyyy-MM-dd") >= cambio.desde) return { fecha, horario: cambio };
+  }
+  const base = cfg ?? undefined;
+  return { fecha: fechaCon(base), horario: base };
+}
+
+/** Fila de la pantalla de Ajustes. `desde` falta en el horario original. */
+export type FilaHorario = HorarioReunion & { desde?: string };
+
+const POR_DEFECTO: HorarioReunion = {
+  dia_entre_semana: "martes", hora_entre_semana: "19:00",
+  dia_fin_semana: "domingo", hora_fin_semana: "10:00",
+  zoom_entre_semana: "", zoom_fin_semana: "",
+};
+
+/**
+ * Ajustes muestra solo dos líneas: el último horario guardado y la siguiente, en blanco, que
+ * rige desde el 1 de enero del año que viene. Los anteriores quedan guardados pero no se ven.
+ */
+export function filasDeHorario(
+  cfg: ConfigDiasReunion | null | undefined,
+  hoy: string,
+): { actual: FilaHorario; nueva: FilaHorario & { desde: string } } {
+  const ultimo = cambiosOrdenados(cfg).pop();
+  const { cambios: _cambios, ...base } = cfg ?? {};
+  const actual: FilaHorario = { ...POR_DEFECTO, ...(ultimo ?? base) };
+  const anio = Math.max(Number(hoy.slice(0, 4)), Number((ultimo?.desde ?? hoy).slice(0, 4))) + 1;
+  return {
+    actual,
+    nueva: {
+      desde: `${anio}-01-01`,
+      dia_entre_semana: "", hora_entre_semana: "", dia_fin_semana: "", hora_fin_semana: "",
+      zoom_entre_semana: actual.zoom_entre_semana, zoom_fin_semana: actual.zoom_fin_semana,
+    },
+  };
+}
+
+/** Arma lo que se guarda a partir de las dos líneas de Ajustes. */
+export function armarDiasReunion(
+  cfg: ConfigDiasReunion | null | undefined,
+  actual: FilaHorario,
+  nueva: FilaHorario & { desde: string },
+  hoy: string,
+): { valor: ConfigDiasReunion; error?: undefined } | { valor?: undefined; error: string } {
+  const cambios = cambiosOrdenados(cfg);
+  const limpiar = (f: FilaHorario) => ({
+    ...f,
+    zoom_entre_semana: f.zoom_entre_semana?.trim() ?? "",
+    zoom_fin_semana: f.zoom_fin_semana?.trim() ?? "",
+  });
+  const { cambios: _cambios, ...guardadoBase } = cfg ?? {};
+  let base: HorarioReunion = guardadoBase;
+
+  const { desde, ...horarioActual } = limpiar(actual);
+  if (cambios.length) {
+    const anterior = cambios[cambios.length - 2];
+    if (!desde || (anterior && desde <= anterior.desde)) return { error: "Revisa la fecha de inicio del horario" };
+    cambios[cambios.length - 1] = { ...horarioActual, desde };
+  } else {
+    base = horarioActual;
+  }
+
+  const llenos = [nueva.dia_entre_semana, nueva.hora_entre_semana, nueva.dia_fin_semana, nueva.hora_fin_semana]
+    .filter(Boolean).length;
+  if (llenos > 0) {
+    if (llenos < 4) return { error: "Completa los dos días y las dos horas del horario nuevo, o déjalo en blanco" };
+    const ultimo = cambios[cambios.length - 1];
+    if (!nueva.desde || nueva.desde <= hoy || (ultimo && nueva.desde <= ultimo.desde)) {
+      return { error: "El horario nuevo debe regir desde una fecha futura, posterior al horario anterior" };
+    }
+    cambios.push(limpiar(nueva) as CambioHorario);
+  }
+  return { valor: cambios.length ? { ...base, cambios } : base };
+}

@@ -1,3 +1,4 @@
+import { horarioEnFecha, reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -230,10 +231,8 @@ export function AsignacionesServicioSemanal({ publico = false, congregacionId: c
   const cfgMap = new Map<string, any>();
   (publicoData?.configuracion ?? []).forEach((c: any) => cfgMap.set(c.clave, c.valor));
   const diasReunionCfg = (publico ? cfgMap.get("dias_reunion") : authConfigGeneral.getConfigValue("dias_reunion")) as
-    | { dia_entre_semana?: string; dia_fin_semana?: string }
+    | ConfigDiasReunion
     | undefined;
-  const diaFinSemanaNum = DIA_SEMANA_MAP[diasReunionCfg?.dia_fin_semana || "domingo"] ?? 0;
-  const diaEntreSemanaNum = DIA_SEMANA_MAP[diasReunionCfg?.dia_entre_semana || "martes"] ?? 2;
   const notaCfg = publico ? cfgMap.get("nota_asignaciones") : authConfig.getConfigValue("nota_asignaciones");
   const nota = notaCfg?.mostrar && notaCfg?.texto ? (notaCfg.texto as string) : null;
   const aseoAreasCfg = (publico ? cfgMap.get("aseo_areas") : authConfig.getConfigValue("aseo_areas")) as { areas?: { label: string }[] } | undefined;
@@ -273,13 +272,14 @@ export function AsignacionesServicioSemanal({ publico = false, congregacionId: c
     // día exacto de la reunión de fin de semana — así el domingo (o cualquier
     // día después de la reunión de fin de semana) sigue mostrando esa reunión
     // en vez de volver a la de entre semana ya pasada.
-    const indiceLunes = (diaEntreSemanaNum + 6) % 7; // día de entre semana, Lun=0..Dom=6
+    const indiceLunes = (reunionDeSemana(diasReunionCfg, hoy, "entre").fecha.getDay() + 6) % 7; // día de entre semana, Lun=0..Dom=6
     const esFinDeSemana = diasDesdeLunes > indiceLunes;
     const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diasDesdeLunes);
     const domingo = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6);
     const lunesStr = format(lunes, "yyyy-MM-dd");
     const domingoStr = format(domingo, "yyyy-MM-dd");
-    const esDiaFinDeSemana = (f: string) => parseISO(f).getDay() === diaFinSemanaNum;
+    const esDiaFinDeSemana = (f: string) =>
+      parseISO(f).getDay() === (DIA_SEMANA_MAP[horarioEnFecha(diasReunionCfg, f)?.dia_fin_semana ?? "domingo"] ?? 0);
     const candidatas = fechas.filter((f) => {
       if (f < lunesStr || f > domingoStr) return false;
       return esFinDeSemana ? esDiaFinDeSemana(f) : !esDiaFinDeSemana(f);
@@ -294,7 +294,7 @@ export function AsignacionesServicioSemanal({ publico = false, congregacionId: c
       target = tipoFechas.find((f) => f >= hoyStrLocal) ?? tipoFechas[tipoFechas.length - 1] ?? null;
     }
     setIdx(target ? fechas.indexOf(target) : fechas.length - 1);
-  }, [fechas.length, diaFinSemanaNum, diaEntreSemanaNum]);
+  }, [fechas.length, JSON.stringify(diasReunionCfg)]);
 
   const getNombre = (id: string | null) => {
     if (!id) return null;

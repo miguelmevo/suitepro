@@ -1,3 +1,4 @@
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useMemo, useState } from "react";
 import { format, parseISO, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -15,16 +16,6 @@ import { RP_CATEGORIA_LABEL } from "@/lib/reunion-publica-historial";
 import { computeBloqueoRP, leerBloqueoConfigRP } from "@/lib/reunion-publica-bloqueos";
 
 const NUM_SEMANAS = 8;
-
-const DIA_SEMANA_MAP: Record<string, number> = {
-  domingo: 0,
-  lunes: 1,
-  martes: 2,
-  miercoles: 3,
-  jueves: 4,
-  viernes: 5,
-  sabado: 6,
-};
 
 // Solo las categorías con un slot único de columna directa (presidente_id/orador_id/
 // lector_atalaya_id) — asignar "orador" aquí siempre lo deja como orador local.
@@ -63,11 +54,7 @@ export function AsignarPopoverRP({
   const campo = CAMPO[categoria];
   const today = format(new Date(), "yyyy-MM-dd");
 
-  const diaReunion = useMemo(() => {
-    const cfg = configsGeneral?.find((c) => c.clave === "dias_reunion");
-    const diaStr = (cfg?.valor as any)?.dia_fin_semana as string | undefined;
-    return DIA_SEMANA_MAP[diaStr ?? "domingo"] ?? 0;
-  }, [configsGeneral]);
+  const diasReunionCfg = configsGeneral?.find((c) => c.clave === "dias_reunion")?.valor as ConfigDiasReunion | undefined;
 
   // Mezcla fechas reales (BD, futuras) con fechas virtuales (sin crear) — siempre
   // NUM_SEMANAS ocurrencias del día de reunión configurado, hacia adelante.
@@ -79,17 +66,15 @@ export function AsignarPopoverRP({
 
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
-    const offsetHastaProximo = (diaReunion - hoy.getDay() + 7) % 7;
-    const proximaFecha = addDays(hoy, offsetHastaProximo);
-
     const lista: any[] = [];
-    for (let i = 0; i < NUM_SEMANAS; i++) {
-      const fecha = format(addDays(proximaFecha, i * 7), "yyyy-MM-dd");
+    for (let i = 0; lista.length < NUM_SEMANAS; i++) {
+      const fecha = format(reunionDeSemana(diasReunionCfg, addDays(hoy, i * 7), "fin").fecha, "yyyy-MM-dd");
+      if (fecha < today) continue;
       const exist = existentesMap.get(fecha);
       lista.push(exist ? { ...exist, _virtual: false } : { fecha, _virtual: true });
     }
     return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
-  }, [programas, today, diaReunion]);
+  }, [programas, today, diasReunionCfg]);
 
   const nameOf = (id: string | null | undefined) => {
     if (!id) return null;

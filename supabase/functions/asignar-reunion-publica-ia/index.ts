@@ -7,6 +7,7 @@
 // El bloqueo por rotación/descanso se calcula EN EL SERVIDOR antes de llamar a
 // la IA: un candidato bloqueado ni siquiera aparece en la lista de elegibles
 // que ve el modelo, así que es imposible que lo proponga por error.
+import { horarioEnFecha } from "../_shared/horario-reunion.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -48,13 +49,14 @@ function toISODate(d: Date): string {
 }
 
 /** Fechas del día de reunión de fin de semana configurado, dentro del mes indicado. */
-function fechasDelMes(anio: number, mes: number, diaFinSemana: number): string[] {
+function fechasDelMes(anio: number, mes: number, diasReunion: unknown): string[] {
   const inicio = new Date(Date.UTC(anio, mes, 1));
   const fin = new Date(Date.UTC(anio, mes + 1, 0));
   const fechas: string[] = [];
   const cursor = new Date(inicio);
   while (cursor <= fin) {
-    if (cursor.getUTCDay() === diaFinSemana) fechas.push(toISODate(cursor));
+    const dia = horarioEnFecha(diasReunion, toISODate(cursor))?.dia_fin_semana ?? "domingo";
+    if (cursor.getUTCDay() === (DIA_SEMANA_MAP[dia] ?? 0)) fechas.push(toISODate(cursor));
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return fechas;
@@ -204,9 +206,9 @@ Deno.serve(async (req) => {
       .eq("congregacion_id", body.congregacion_id)
       .eq("programa_tipo", "general");
     const diasReunionCfg = configsGeneral?.find((c) => c.clave === "dias_reunion")?.valor as
-      | { dia_fin_semana?: string }
+      | Record<string, unknown>
       | undefined;
-    const diaFinSemana = DIA_SEMANA_MAP[diasReunionCfg?.dia_fin_semana ?? "domingo"] ?? 0;
+
 
     const { data: configsRp } = await supabase
       .from("configuracion_sistema")
@@ -223,7 +225,7 @@ Deno.serve(async (req) => {
     const umbralRelajacion = num(cfgRp("umbral_relajacion_seleccion")?.cantidad, 5);
 
     // Fechas de reunión del mes, excluyendo días especiales (asamblea, conmemoración, etc.)
-    const todasFechas = fechasDelMes(body.anio, body.mes, diaFinSemana);
+    const todasFechas = fechasDelMes(body.anio, body.mes, diasReunionCfg);
     const fechaInicioMes = todasFechas[0] ?? toISODate(new Date(Date.UTC(body.anio, body.mes, 1)));
     const fechaFinMes = todasFechas[todasFechas.length - 1] ?? fechaInicioMes;
 
