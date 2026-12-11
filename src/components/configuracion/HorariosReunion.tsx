@@ -59,14 +59,27 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
         </SelectContent>
       </Select>
     );
+    // Safari rellena los campos de hora vacíos con una hora gris que parece cargada:
+    // se tapa con guiones mientras no se esté escribiendo.
     const hora = (campo: "hora_entre_semana" | "hora_fin_semana", etiqueta: string) => (
-      <Input
-        type="time"
-        aria-label={`${etiqueta}, ${nombre}`}
-        value={f[campo]}
-        onChange={(e) => cambiar({ ...f, [campo]: e.target.value })}
-        disabled={bloqueada}
-      />
+      <div className="relative">
+        <Input
+          type="time"
+          aria-label={`${etiqueta}, ${nombre}`}
+          className={`peer ${f[campo] ? "" : "[&:not(:focus)::-webkit-datetime-edit]:opacity-0"}`}
+          value={f[campo]}
+          onChange={(e) => cambiar({ ...f, [campo]: e.target.value })}
+          disabled={bloqueada}
+        />
+        {!f[campo] && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground peer-focus:hidden"
+          >
+            -- : -- --
+          </span>
+        )}
+      </div>
     );
     return (
       <div key={key} className={COLUMNAS}>
