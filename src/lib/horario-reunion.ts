@@ -22,6 +22,8 @@ export interface CambioHorario extends HorarioReunion {
 }
 
 export interface ConfigDiasReunion extends HorarioReunion {
+  /** Inicio del horario original. Solo informativo: también rige para las fechas anteriores. */
+  desde?: string;
   cambios?: CambioHorario[];
 }
 
@@ -63,24 +65,24 @@ export function reunionDeSemana(
   return { fecha: fechaCon(base), horario: base };
 }
 
-/** Fila de la pantalla de Ajustes. `desde` falta en el horario original. */
+/** Fila de la pantalla de Ajustes. */
 export interface FilaHorario {
-  desde?: string;
+  desde: string;
   dia_entre_semana: string;
   hora_entre_semana: string;
   dia_fin_semana: string;
   hora_fin_semana: string;
 }
 
-export type FilaNueva = FilaHorario & { desde: string };
+export type FilaNueva = FilaHorario;
 
 export interface EnlacesZoom {
   zoom_entre_semana: string;
   zoom_fin_semana: string;
 }
 
-const fila = (h: HorarioReunion, desde?: string): FilaHorario => ({
-  ...(desde ? { desde } : {}),
+const fila = (h: HorarioReunion, desde: string): FilaHorario => ({
+  desde,
   dia_entre_semana: h.dia_entre_semana || "martes",
   hora_entre_semana: h.hora_entre_semana || "19:00",
   dia_fin_semana: h.dia_fin_semana || "domingo",
@@ -93,7 +95,9 @@ const fila = (h: HorarioReunion, desde?: string): FilaHorario => ({
  */
 export function filasDeHorario(cfg: ConfigDiasReunion | null | undefined, hoy: string) {
   const cambios = cambiosOrdenados(cfg);
-  const filas = [fila(cfg ?? {}), ...cambios.map((c) => fila(c, c.desde))];
+  // Si nunca se indicó, el original se muestra desde el año anterior al primer cambio.
+  const anioBase = cambios.length ? Number(cambios[0].desde.slice(0, 4)) - 1 : Number(hoy.slice(0, 4));
+  const filas = [fila(cfg ?? {}, cfg?.desde ?? `${anioBase}-01-01`), ...cambios.map((c) => fila(c, c.desde))];
   const ultimo = cambios[cambios.length - 1]?.desde;
   const pendiente = !!ultimo && ultimo > hoy;
   const nueva: FilaNueva | null = pendiente
@@ -119,9 +123,9 @@ export function armarDiasReunion(
   zoom: EnlacesZoom,
   hoy: string,
 ): { valor: ConfigDiasReunion; error?: undefined } | { valor?: undefined; error: string } {
-  const [{ desde: _desde, ...base }, ...cambios] = filas;
+  const [base, ...cambios] = filas;
   if (filas.some((f) => completos(f) < 4)) return { error: "Completa los días y las horas de cada horario" };
-  if (cambios.some((c, i) => !c.desde || (i > 0 && c.desde <= cambios[i - 1].desde!))) {
+  if (filas.some((f, i) => !f.desde || (i > 0 && f.desde <= filas[i - 1].desde))) {
     return { error: "Revisa las fechas de inicio: cada horario debe empezar después del anterior" };
   }
 
@@ -129,8 +133,8 @@ export function armarDiasReunion(
     if (completos(nueva) < 4) {
       return { error: "Completa los dos días y las dos horas del horario nuevo, o déjalo en blanco" };
     }
-    const ultimo = cambios[cambios.length - 1]?.desde;
-    if (!nueva.desde || nueva.desde <= hoy || (ultimo && nueva.desde <= ultimo)) {
+    const ultimo = filas[filas.length - 1].desde;
+    if (!nueva.desde || nueva.desde <= hoy || nueva.desde <= ultimo) {
       return { error: "El horario nuevo debe regir desde una fecha futura, posterior al horario anterior" };
     }
     cambios.push(nueva);

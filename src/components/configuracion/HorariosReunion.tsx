@@ -25,22 +25,17 @@ interface Props {
 export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Props) {
   const hoy = format(new Date(), "yyyy-MM-dd");
   // El último que ya empezó es el que rige; los anteriores quedan solo para consulta.
-  const vigente = filas.reduce((v, f, i) => (!f.desde || f.desde <= hoy ? i : v), 0);
+  const vigente = filas.reduce((v, f, i) => (f.desde <= hoy ? i : v), 0);
 
-  const titulo = (f: FilaHorario, i: number) => {
-    if (i === vigente) return "Horario actual";
-    if (f.desde) return `Horario ${f.desde.slice(0, 4)}`;
-    const siguiente = filas[1]?.desde;
-    return siguiente ? `Horario ${Number(siguiente.slice(0, 4)) - 1}` : "Horario anterior";
-  };
+  const titulo = (f: FilaHorario, i: number) => (i === vigente ? "Horario actual" : `Horario ${f.desde.slice(0, 4)}`);
 
   // Quitar un horario que aún no empieza vuelve a dejar la línea en blanco.
   const quitar = () => {
     const restantes = filas.slice(0, -1);
-    const [{ desde: _desde, ...base }, ...cambios] = restantes;
+    const [base, ...cambios] = restantes;
     onChange({
       filas: restantes,
-      nueva: filasDeHorario({ ...base, cambios: cambios as FilaNueva[] }, hoy).nueva,
+      nueva: filasDeHorario({ ...base, cambios }, hoy).nueva,
     });
   };
 
@@ -83,17 +78,13 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
             </Button>
           )}
         </div>
-        {f.desde === undefined ? (
-          <span className="px-3 text-sm text-muted-foreground">—</span>
-        ) : (
-          <Input
-            type="date"
-            aria-label={`Rige desde, ${nombre}`}
-            value={f.desde}
-            onChange={(e) => cambiar({ ...f, desde: e.target.value })}
-            disabled={bloqueada}
-          />
-        )}
+        <Input
+          type="date"
+          aria-label={`Rige desde, ${nombre}`}
+          value={f.desde}
+          onChange={(e) => cambiar({ ...f, desde: e.target.value })}
+          disabled={bloqueada}
+        />
         <span className="col-span-2 text-xs text-muted-foreground md:hidden">Entre semana</span>
         {dia("dia_entre_semana", "Día entre semana")}
         {hora("hora_entre_semana", "Hora entre semana")}
@@ -130,7 +121,7 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
             f,
             (cambiada) => onChange({ filas: filas.map((x, j) => (j === i ? cambiada : x)) }),
             !!disabled || i < vigente,
-            !!f.desde && f.desde > hoy && i === filas.length - 1,
+            i > 0 && f.desde > hoy && i === filas.length - 1,
           ),
         )}
         {nueva &&
@@ -138,7 +129,7 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
             "nueva",
             `Horario ${nueva.desde.slice(0, 4)}`,
             nueva,
-            (f) => onChange({ nueva: { ...f, desde: f.desde ?? "" } }),
+            (f) => onChange({ nueva: f }),
             !!disabled,
           )}
         <div className="grid grid-cols-1 gap-4 pt-1 md:grid-cols-2">
