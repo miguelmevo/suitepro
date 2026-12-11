@@ -27,7 +27,7 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
   // El último que ya empezó es el que rige; los anteriores quedan solo para consulta.
   const vigente = filas.reduce((v, f, i) => (f.desde <= hoy ? i : v), 0);
 
-  const titulo = (f: FilaHorario, i: number) => (i === vigente ? "Horario actual" : `Horario ${f.desde.slice(0, 4)}`);
+  const titulo = (f: FilaHorario) => `Horario ${f.desde.slice(0, 4)}`;
 
   // Quitar un horario que aún no empieza vuelve a dejar la línea en blanco.
   const quitar = () => {
@@ -130,7 +130,7 @@ export function HorariosReunion({ filas, nueva, zoom, onChange, disabled }: Prop
         {filas.map((f, i) =>
           linea(
             `h${i}`,
-            titulo(f, i),
+            titulo(f),
             f,
             (cambiada) => onChange({ filas: filas.map((x, j) => (j === i ? cambiada : x)) }),
             !!disabled || i < vigente,
