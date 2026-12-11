@@ -1,5 +1,5 @@
 import { HorariosReunion } from "@/components/configuracion/HorariosReunion";
-import { armarDiasReunion, cambiosOrdenados, filasDeHorario, type ConfigDiasReunion, type FilaHorario } from "@/lib/horario-reunion";
+import { armarDiasReunion, filasDeHorario, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Settings, Save, Info, Globe, Calendar, Plus, Pencil, Trash2, X, Check, Building, Palette, Users, Link2, FileText } from "lucide-react";
@@ -342,15 +342,7 @@ export default function AjustesSistema() {
   // Estado para configuración General (transversal)
   const [nombreCongregacion, setNombreCongregacion] = useState("");
   const [colorPrimario, setColorPrimario] = useState("blue");
-  const [diasGuardado, setDiasGuardado] = useState<ConfigDiasReunion | undefined>();
-  const [horarioActual, setHorarioActual] = useState<FilaHorario>(() => filasDeHorario(undefined, hoyISO()).actual);
-  const [horarioNuevo, setHorarioNuevo] = useState(() => filasDeHorario(undefined, hoyISO()).nueva);
-  const cargarHorarios = (valor: ConfigDiasReunion | undefined) => {
-    const filas = filasDeHorario(valor, hoyISO());
-    setDiasGuardado(valor);
-    setHorarioActual(filas.actual);
-    setHorarioNuevo(filas.nueva);
-  };
+  const [horarios, setHorarios] = useState(() => filasDeHorario(undefined, hoyISO()));
   const [numeroGrupos, setNumeroGrupos] = useState("10");
   const [diaCierreProgramas, setDiaCierreProgramas] = useState("20");
 
@@ -421,7 +413,7 @@ export default function AjustesSistema() {
       const diasReunion = configuraciones.find(
         (c) => c.programa_tipo === "general" && c.clave === "dias_reunion"
       );
-      cargarHorarios(diasReunion?.valor as ConfigDiasReunion | undefined);
+      setHorarios(filasDeHorario(diasReunion?.valor as ConfigDiasReunion | undefined, hoyISO()));
 
       const gruposConfig = configuraciones.find(
         (c) => c.programa_tipo === "general" && c.clave === "numero_grupos"
@@ -625,7 +617,7 @@ export default function AjustesSistema() {
 
   const handleGuardarGeneral = async () => {
     // Se valida antes de guardar nada.
-    const dias = armarDiasReunion(diasGuardado, horarioActual, horarioNuevo, hoyISO());
+    const dias = armarDiasReunion(horarios.filas, horarios.nueva, horarios.zoom, hoyISO());
     if (dias.error !== undefined) {
       toast({ title: dias.error, variant: "destructive" });
       return;
@@ -1012,14 +1004,8 @@ export default function AjustesSistema() {
             </CardHeader>
             <CardContent className="space-y-4">
               <HorariosReunion
-                guardado={diasGuardado}
-                actual={horarioActual}
-                nueva={horarioNuevo}
-                onChangeActual={setHorarioActual}
-                onChangeNueva={setHorarioNuevo}
-                onQuitarActual={() =>
-                  cargarHorarios({ ...diasGuardado, cambios: cambiosOrdenados(diasGuardado).slice(0, -1) })
-                }
+                {...horarios}
+                onChange={(cambio) => setHorarios((h) => ({ ...h, ...cambio }))}
                 disabled={!puedeEditarGeneral}
               />
             </CardContent>
