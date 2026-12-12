@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { format } from "date-fns";
-import { Download, Loader2, Search, ShieldAlert } from "lucide-react";
+import { Check, Download, Loader2, Search, ShieldAlert, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -94,7 +94,7 @@ const COLUMNAS: Columna[] = [
   { key: "aprobacion", label: "Fecha de aprobación", porDefecto: false },
   { key: "participante", label: "Participante vinculado", porDefecto: false },
   { key: "consentimiento", label: "Consentimiento", porDefecto: false },
-  { key: "consentimientoVersion", label: "Versión del consentimiento", porDefecto: false },
+  { key: "consentimientoVersion", label: "Versión", porDefecto: false },
   { key: "consentimientoFecha", label: "Fecha del consentimiento", porDefecto: false },
 ];
 
@@ -136,7 +136,7 @@ export function DetalleUsuariosTab({
         return p ? `${p.apellido ?? ""}, ${p.nombre ?? ""}` : "";
       }
       case "consentimiento": return !cons ? "Sin consentimiento" : cons.vigente ? "Aceptado" : "Retirado";
-      case "consentimientoVersion": return cons?.version ?? "";
+      case "consentimientoVersion": return cons?.version ? (/^v/i.test(cons.version) ? cons.version : `v${cons.version}`) : "";
       case "consentimientoFecha": return fecha(cons?.vigente ? cons.aceptadoAt : cons?.revocadoAt ?? cons?.aceptadoAt);
       default: return "";
     }
@@ -286,7 +286,17 @@ export function DetalleUsuariosTab({
                       />
                     </TableCell>
                     {COLUMNAS.map((c) => (
-                      <TableCell key={c.key} className="whitespace-nowrap">{valorDe(u, c.key) || "—"}</TableCell>
+                      <TableCell key={c.key} className="whitespace-nowrap">
+                        {c.key === "consentimiento" ? (
+                          consentimientoMap.get(u.id)?.vigente ? (
+                            <Check className="h-4 w-4 text-green-600" aria-label="Aceptado" />
+                          ) : (
+                            <X className="h-4 w-4 text-destructive" aria-label="Sin consentimiento" />
+                          )
+                        ) : (
+                          valorDe(u, c.key) || "—"
+                        )}
+                      </TableCell>
                     ))}
                   </TableRow>
                 ))
@@ -307,6 +317,21 @@ export function DetalleUsuariosTab({
               Se descargarán {filasExport.length} usuarios. Elige solo las columnas que necesitas.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setColumnasElegidas(
+                  columnasElegidas.size === COLUMNAS.length ? new Set() : new Set(COLUMNAS.map((c) => c.key)),
+                )
+              }
+            >
+              {columnasElegidas.size === COLUMNAS.length ? "Desmarcar todas" : "Marcar todas"}
+            </Button>
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             {COLUMNAS.map((c) => (
