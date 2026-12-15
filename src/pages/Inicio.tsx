@@ -9,12 +9,27 @@ import { useAuthContext } from "@/contexts/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccordionCards } from "@/hooks/useAccordionCards";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useConfiguracionSistema } from "@/hooks/useConfiguracionSistema";
+import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
+import { format } from "date-fns";
 
 const Inicio = () => {
   const { user, profile, isSuperAdmin } = useAuthContext();
   const [puedeVerAsignacionesServicio, setPuedeVerAsignacionesServicio] = useState(false);
-  const { isOpen, toggle } = useAccordionCards("predicacion");
+  // Predicación siempre abierta (también en móvil); el día de una reunión se abre además su tarjeta.
+  const { isOpen, toggle, abrirPorDefecto } = useAccordionCards("predicacion", true);
+  const { getConfigValue } = useConfiguracionSistema("general");
+  const diasReunionCfg = getConfigValue("dias_reunion") as ConfigDiasReunion | undefined;
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (!diasReunionCfg) return;
+    const hoy = new Date();
+    const hoyStr = format(hoy, "yyyy-MM-dd");
+    const esEntre = format(reunionDeSemana(diasReunionCfg, hoy, "entre").fecha, "yyyy-MM-dd") === hoyStr;
+    const esFin = format(reunionDeSemana(diasReunionCfg, hoy, "fin").fecha, "yyyy-MM-dd") === hoyStr;
+    abrirPorDefecto(["predicacion", ...(esEntre ? ["vym"] : esFin ? ["reunion-publica"] : [])]);
+  }, [diasReunionCfg, abrirPorDefecto]);
 
   // Regla: tarjeta "Asignación de Departamentos" solo para varones aprobados con sesión.
   // El super_admin siempre la ve, tenga el género que tenga registrado.
