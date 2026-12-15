@@ -1,25 +1,33 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 const MOBILE_BREAKPOINT = 768;
 
 /**
- * Coordina un grupo de tarjetas colapsables como acordeón: solo una puede
- * estar abierta a la vez (abrir una cierra la anterior), tanto en desktop
- * como en móvil/tablet. Por defecto arranca abierta la tarjeta indicada
- * en desktop, y todas cerradas en móvil/tablet — salvo que se pase
+ * Coordina un grupo de tarjetas colapsables como acordeón: al abrir una a mano se
+ * cierran las demás, tanto en desktop como en móvil/tablet. Por defecto arranca abierta
+ * la tarjeta indicada en desktop, y todas cerradas en móvil/tablet — salvo que se pase
  * `openOnMobileToo`, en cuyo caso también arranca abierta en móvil.
+ *
+ * `abrirPorDefecto` permite arrancar con varias abiertas (p. ej. Predicación y la
+ * reunión de hoy); solo actúa si la persona todavía no abrió ni cerró ninguna.
  */
 export function useAccordionCards(defaultOpenId: string | null = null, openOnMobileToo = false) {
-  const [openId, setOpenId] = useState<string | null>(() => {
-    if (!openOnMobileToo && typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT) return null;
-    return defaultOpenId;
+  const [openIds, setOpenIds] = useState<string[]>(() => {
+    if (!openOnMobileToo && typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT) return [];
+    return defaultOpenId ? [defaultOpenId] : [];
   });
+  const tocadoPorUsuario = useRef(false);
 
   const toggle = useCallback((id: string) => {
-    setOpenId((prev) => (prev === id ? null : id));
+    tocadoPorUsuario.current = true;
+    setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [id]));
   }, []);
 
-  const isOpen = useCallback((id: string) => openId === id, [openId]);
+  const abrirPorDefecto = useCallback((ids: string[]) => {
+    if (!tocadoPorUsuario.current) setOpenIds(ids);
+  }, []);
 
-  return { isOpen, toggle };
+  const isOpen = useCallback((id: string) => openIds.includes(id), [openIds]);
+
+  return { isOpen, toggle, abrirPorDefecto };
 }
