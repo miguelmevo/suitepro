@@ -283,15 +283,82 @@ Deno.serve(async (req) => {
       categoria: deriveCategoria(s.key, s.seccion),
     }));
 
+    // === Presidente: lo elige el código, no la IA ===
+    // Presidencia tiene su propia rotación: se elige al elegible cuya presidencia más cercana
+    // (anterior o posterior a esta semana) esté más lejos, o que nunca haya presidido. Presidir
+    // no bloquea otras partes ni otras partes bloquean la presidencia. Así el resultado no depende
+    // de la IA ni del orden en que se guarden las semanas.
+    const slotPresidente = slotsEnriquecidos.find((s) => s.key === "presidente");
+    const presidenteLoDefineElCodigo =
+      !!slotPresidente && !(body.modo === "auto" && body.ya_asignados?.presidente);
+    let presidenteElegido: string | null = null;
+    if (presidenteLoDefineElCodigo && slotPresidente) {
+      const { data: progsPres } = await supabase
+        .from("programa_vida_ministerio")
+        .select("fecha_semana,presidente_id")
+        .eq("congregacion_id", body.congregacion_id)
+        .eq("activo", true)
+        .not("presidente_id", "is", null);
+      const { data: histPres } = await supabase
+        .from("historial_participacion_vym")
+        .select("participante_id,fecha_semana")
+        .eq("congregacion_id", body.congregacion_id)
+        .eq("parte", "presidente");
+
+      const fechasPresidencia = new Map<string, Set<string>>();
+      const sumarPresidencia = (id: string | null | undefined, fecha: string | null | undefined) => {
+        if (!id || !fecha || fecha === body.fecha_semana) return; // esta misma semana no cuenta
+        if (!fechasPresidencia.has(id)) fechasPresidencia.set(id, new Set());
+        fechasPresidencia.get(id)!.add(fecha);
+      };
+      for (const r of progsPres ?? []) sumarPresidencia(r.presidente_id as string, r.fecha_semana as string);
+      for (const r of histPres ?? []) sumarPresidencia(r.participante_id as string, r.fecha_semana as string);
+
+      const objetivo = Date.parse(body.fecha_semana);
+      const distanciaMasCercana = (id: string): number => {
+        const fechas = fechasPresidencia.get(id);
+        if (!fechas || fechas.size === 0) return Number.POSITIVE_INFINITY; // nunca ha presidido
+        let min = Number.POSITIVE_INFINITY;
+        for (const f of fechas) min = Math.min(min, Math.abs(Date.parse(f) - objetivo));
+        return min;
+      };
+      const otrosYaAsignados = new Set(
+        Object.entries(body.ya_asignados ?? {})
+          .filter(([k, v]) => k !== "presidente" && !!v)
+          .map(([, v]) => v as string)
+      );
+      const elegibles = (participantes ?? [])
+        .filter(
+          (p) =>
+            cumpleFiltroServer(p, slotPresidente.filtro, lectoresEbcIds.has(p.id)) &&
+            !indisponiblesIds.has(p.id) &&
+            !otrosYaAsignados.has(p.id)
+        )
+        .sort((a, b) => {
+          const da = distanciaMasCercana(a.id);
+          const db = distanciaMasCercana(b.id);
+          if (da !== db) return da > db ? -1 : 1; // más lejos primero (Infinity = nunca)
+          const ca = fechasPresidencia.get(a.id)?.size ?? 0;
+          const cb = fechasPresidencia.get(b.id)?.size ?? 0;
+          if (ca !== cb) return ca - cb; // menos presidencias primero
+          return a.id.localeCompare(b.id);
+        });
+      presidenteElegido = elegibles[0]?.id ?? null;
+    }
+    const slotsParaIA = presidenteLoDefineElCodigo
+      ? slotsEnriquecidos.filter((s) => s.key !== "presidente")
+      : slotsEnriquecidos;
+
     // Construir prompt
     const ultimasParticipaciones = new Map<string, string>();
-    for (const h of historial ?? []) {
+    const historialSinPresidencia = (historial ?? []).filter((h) => h.parte !== "presidente");
+    for (const h of historialSinPresidencia) {
       if (!ultimasParticipaciones.has(h.participante_id)) {
         ultimasParticipaciones.set(h.participante_id, h.fecha_semana);
       }
     }
     const conteoPorPersona = new Map<string, number>();
-    for (const h of historial ?? []) {
+    for (const h of historialSinPresidencia) {
       conteoPorPersona.set(h.participante_id, (conteoPorPersona.get(h.participante_id) ?? 0) + 1);
     }
 
@@ -355,7 +422,7 @@ Deno.serve(async (req) => {
       // Última participación EXCLUYENDO oraciones (para descanso global)
       let ultimaNoOracion: string | null = null;
       for (const [cat, fecha] of Object.entries(cats)) {
-        if (cat === "oracion") continue;
+        if (cat === "oracion" || cat === "presidente") continue;
         if (!ultimaNoOracion || fecha > ultimaNoOracion) ultimaNoOracion = fecha;
       }
       return {
@@ -376,8 +443,12 @@ Deno.serve(async (req) => {
     });
 
     const yaAsignadosArr = Object.entries(body.ya_asignados ?? {})
-      .filter(([, v]) => !!v)
+      .filter(([k, v]) => !!v && !(k === "presidente" && presidenteLoDefineElCodigo))
       .map(([k, v]) => ({ slot: k, participante_id: v }));
+    // El presidente ya está definido: la IA no debe repetirlo en otra parte de esta semana.
+    if (presidenteLoDefineElCodigo && presidenteElegido) {
+      yaAsignadosArr.push({ slot: "presidente", participante_id: presidenteElegido });
+    }
 
     const systemPrompt = `Eres un asistente que ayuda a asignar participantes a las partes del programa "Vida y Ministerio Cristiano" de una congregación.
 
@@ -393,6 +464,8 @@ REGLAS GENERALES:
 - NUNCA asignes participantes marcados como "indisponible".
 - NUNCA repitas al MISMO participante en dos slots distintos en este mismo programa.
 - Si "modo" es "auto", los slots que ya aparecen en "ya_asignados" con un valor NO deben reemplazarse: no propongas un participante distinto para ellos (aunque el código valida esto de todas formas, no lo intentes).
+
+La presidencia la define el sistema con su propia rotación: no se incluye en "slots_a_asignar" y aparece en "ya_asignados". Haber presidido (o presidir esta semana) NO bloquea a nadie para las demás partes.
 
 REGLAS DE ROTACIÓN (BLOQUEO):
 - Para cada candidato calcula:
@@ -426,22 +499,24 @@ candidato. Antes de responder, verifica que el número de entradas en
       umbral_relajacion: umbralRelajacion,
       sm_habilitado_en_vida_cristiana: smHabilitadoMaestros,
       ya_asignados: yaAsignadosArr,
-      slots_a_asignar: slotsEnriquecidos,
+      slots_a_asignar: slotsParaIA,
       participantes: resumenParticipantes,
     });
 
+    const hayQueLlamarIA = slotsParaIA.length > 0;
+    let asignaciones: { slot: string; participante_id: string | null }[] = [];
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!ANTHROPIC_API_KEY) {
+    if (hayQueLlamarIA && !ANTHROPIC_API_KEY) {
       return new Response(JSON.stringify({ error: "missing_api_key" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const aiResp = await fetch("https://api.anthropic.com/v1/messages", {
+    const aiResp = hayQueLlamarIA ? await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        "x-api-key": ANTHROPIC_API_KEY,
+        "x-api-key": ANTHROPIC_API_KEY!,
         "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
       },
@@ -475,9 +550,9 @@ candidato. Antes de responder, verifica que el número de entradas en
         ],
         tool_choice: { type: "tool", name: "asignar_participantes" },
       }),
-    });
+    }) : null;
 
-    if (!aiResp.ok) {
+    if (aiResp && !aiResp.ok) {
       if (aiResp.status === 429) {
         return new Response(
           JSON.stringify({ error: "Límite de uso de IA alcanzado. Intenta de nuevo más tarde." }),
@@ -504,14 +579,15 @@ candidato. Antes de responder, verifica que el número de entradas en
       });
     }
 
-    const aiJson = await aiResp.json();
-    const toolUse = (aiJson?.content ?? []).find((c: any) => c.type === "tool_use");
-    let asignaciones: { slot: string; participante_id: string | null }[] = [];
-    try {
-      const args = toolUse?.input ?? {};
-      asignaciones = Array.isArray(args.asignaciones) ? args.asignaciones : [];
-    } catch (e) {
-      console.error("Parse tool args error", e);
+    if (aiResp) {
+      const aiJson = await aiResp.json();
+      const toolUse = (aiJson?.content ?? []).find((c: any) => c.type === "tool_use");
+      try {
+        const args = toolUse?.input ?? {};
+        asignaciones = Array.isArray(args.asignaciones) ? args.asignaciones : [];
+      } catch (e) {
+        console.error("Parse tool args error", e);
+      }
     }
 
     // Post-validación: descartar IDs que no existen, indisponibles, y duplicados
@@ -519,6 +595,7 @@ candidato. Antes de responder, verifica que el número de entradas en
     const usados = new Set<string>(
       Object.values(body.ya_asignados ?? {}).filter((v): v is string => !!v)
     );
+    if (presidenteElegido) usados.add(presidenteElegido);
     const resultado: Record<string, string | null> = {};
     for (const a of asignaciones) {
       if (!a.participante_id) {
@@ -536,6 +613,7 @@ candidato. Antes de responder, verifica que el número de entradas en
       usados.add(a.participante_id);
       resultado[a.slot] = a.participante_id;
     }
+    if (presidenteLoDefineElCodigo) resultado["presidente"] = presidenteElegido;
     // Red de seguridad: si el modelo omitió por completo algún slot del array
     // "asignaciones" (a pesar de la instrucción de incluirlos todos), lo dejamos
     // en null explícito en vez de dejarlo "undefined" — así el frontend lo
@@ -702,7 +780,7 @@ candidato. Antes de responder, verifica que el número de entradas en
 
     // Registrar el uso de IA del mes (solo si la llamada a Anthropic fue exitosa).
     // Las cuentas exentas no consumen el contador compartido de la congregación.
-    if (!usuarioSinLimite) await supabase.rpc("incrementar_ia_uso_mensual", {
+    if (!usuarioSinLimite && hayQueLlamarIA) await supabase.rpc("incrementar_ia_uso_mensual", {
       _congregacion_id: body.congregacion_id,
       _periodo: periodo,
       _limite: LIMITE_IA_MENSUAL,
