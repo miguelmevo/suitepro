@@ -572,13 +572,29 @@ function calcularDiff(anterior: Record<string, unknown>, nuevo: Record<string, u
   return cambios;
 }
 
+const WOL_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (compatible; SuiteProBot/1.0; +https://suitepro.org)",
+  "Accept-Language": "es",
+};
+
+// Si la URL es la página-índice de una semana (.../wol/meetings/r4/lp-s/2027/07), devuelve la
+// URL del documento de Vida y Ministerio que enlaza; cualquier otra URL se devuelve igual.
+async function resolverIndiceSemana(url: string): Promise<string> {
+  if (!/\/wol\/meetings\/[^/]+\/[^/]+\/\d{4}\/\d{1,2}\/?(?:[?#].*)?$/i.test(url)) return url;
+  const resp = await fetch(url, { headers: WOL_HEADERS });
+  if (!resp.ok) return url;
+  const html = await resp.text();
+  const bloque = html.match(/<li[^>]*class="[^"]*\bpub-mwb\b[^"]*"[\s\S]*?<\/li>/i);
+  const m = (bloque ? bloque[0] : html).match(/href="(\/es\/wol\/d\/r4\/lp-s\/\d+)"/);
+  return m ? `https://wol.jw.org${m[1]}` : url;
+}
+
 async function procesarUrl(
   item: { url: string; fecha_semana?: string | null; forzar_fecha_url?: boolean },
   importadoPor: string | null,
   serviceClient: ReturnType<typeof createClient>,
   ejecucionId?: string | null,
 ): Promise<Resultado> {
-  const url = item.url;
   const fechaManual = item.fecha_semana || null;
   const forzarFechaUrl = !!item.forzar_fecha_url;
 
@@ -597,7 +613,11 @@ async function procesarUrl(
     });
   };
 
+  let url = item.url;
   try {
+    // Las páginas "meetings/.../AÑO/SEMANA" son solo un índice de la semana: el programa
+    // está en el documento que enlazan. Se resuelve igual que el cron automático.
+    url = await resolverIndiceSemana(url);
     const resp = await fetch(url, {
       headers: {
         "User-Agent":
