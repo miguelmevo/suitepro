@@ -42,7 +42,8 @@ export type ModuloPermiso =
   | "publicacion_reunion_publica"
   | "publicacion_vym"
   | "publicacion_asignaciones_servicio"
-  | "publicacion_predicacion";
+  | "publicacion_predicacion"
+  | "rendiciones";
 
 export type AccionPermiso = "ver" | "crear" | "editar" | "eliminar";
 
@@ -56,6 +57,7 @@ export interface ModuloDef {
 export const MODULOS: ModuloDef[] = [
   { id: "inicio", label: "Inicio", grupo: "General" },
   { id: "programas_del_mes", label: "Programas del Mes", grupo: "General" },
+  { id: "rendiciones", label: "Rendiciones de gastos", grupo: "General" },
   { id: "ui_forzar_desktop", label: "Forzar versión escritorio en móvil", grupo: "General" },
 
   { id: "predicacion_programa", label: "Programa mensual", grupo: "Predicación" },
@@ -154,6 +156,7 @@ const EDIT_NO_DEL = { ver: true, crear: true, editar: true, eliminar: false };
 function buildAll(value: { ver: boolean; crear: boolean; editar: boolean; eliminar: boolean }) {
   const out: Partial<Record<ModuloPermiso, typeof value>> = {};
   for (const m of MODULOS) {
+    if (m.id === "rendiciones") continue;
     if (MODULOS_SOLO_VER.has(m.id)) {
       out[m.id] = { ver: value.ver, crear: false, editar: false, eliminar: false };
     } else {

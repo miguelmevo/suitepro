@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { InterruptorRendiciones } from "@/components/rendiciones/InterruptorRendiciones";
 import {
   Dialog,
   DialogContent,
@@ -439,6 +440,8 @@ export default function Congregaciones() {
                     <span>{conteoUsuarios[congregacion.id] || 0} usuarios</span>
                   </Button>
                   
+                  <InterruptorRendiciones congregacionId={congregacion.id} />
+
                   <div className="flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
                       Creada: {format(new Date(congregacion.created_at), "d 'de' MMMM, yyyy", { locale: es })}

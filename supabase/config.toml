@@ -68,3 +68,9 @@ verify_jwt = false
 
 [functions.enviar-aviso-proteccion-datos]
 verify_jwt = false
+
+[functions.leer-comprobante]
+verify_jwt = false
+
+[functions.purgar-rendiciones]
+verify_jwt = false

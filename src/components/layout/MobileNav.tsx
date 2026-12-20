@@ -1,3 +1,5 @@
+import { Receipt } from "lucide-react";
+import { useAccesoRendiciones } from "@/hooks/useAccesoRendiciones";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -76,6 +78,7 @@ export function MobileNav({ nombreCongregacion }: MobileNavProps) {
   const puedeForzarDesktop = esTactil && canView("ui_forzar_desktop");
 
   const isSuperAdmin = roles.includes("super_admin");
+  const { puedeVer: puedeVerRendiciones } = useAccesoRendiciones();
   
   // Permission checks (granular + legacy fallback)
   const canViewPredicacion = canView("predicacion_programa") || canView("predicacion_puntos") || canView("predicacion_capitanes_lista") || canView("predicacion_carritos") || canView("predicacion_territorios") || canView("predicacion_historial");
@@ -221,6 +224,13 @@ export function MobileNav({ nombreCongregacion }: MobileNavProps) {
                 <FileText className="h-4 w-4" />
                 <span>Programas del Mes</span>
               </button>
+
+              {puedeVerRendiciones && (
+                <button onClick={() => handleNavigate("/rendiciones")} className={navButtonClass("/rendiciones")}>
+                  <Receipt className="h-4 w-4" />
+                  <span>Rendiciones</span>
+                </button>
+              )}
 
               {/* Tablet: full menu hierarchy */}
               {showFullMenus && (

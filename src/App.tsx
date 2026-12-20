@@ -16,6 +16,8 @@ import Inicio from "./pages/Inicio";
 import InicioPublico from "./pages/InicioPublico";
 import InicioPublicoVarones from "./pages/InicioPublicoVarones";
 import ProgramasDelMes from "./pages/ProgramasDelMes";
+import Rendiciones from "./pages/rendiciones/Rendiciones";
+import RendicionDetalle from "./pages/rendiciones/RendicionDetalle";
 import Auth from "./pages/Auth";
 import ProgramaMensual from "./pages/predicacion/ProgramaMensual";
 import PuntosEncuentro from "./pages/predicacion/PuntosEncuentro";
@@ -169,6 +171,8 @@ function AppRoutes() {
             <AppLayout>
               <Routes>
                 <Route path="/programas-del-mes" element={<ProgramasDelMes />} />
+                <Route path="/rendiciones" element={<Rendiciones />} />
+                <Route path="/rendiciones/:id" element={<RendicionDetalle />} />
 
                 {/* Predicación */}
                 <Route
