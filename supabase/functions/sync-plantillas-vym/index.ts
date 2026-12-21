@@ -1,9 +1,10 @@
 // Edge function: sync-plantillas-vym
-// Cron autónomo: detecta qué semanas de Vida y Ministerio faltan (o cambiaron) en
-// plantillas_vida_ministerio_oficial desde la semana actual en adelante, resuelve la
-// URL real de cada semana en wol.jw.org (sin depender de adivinar el ID numérico
-// de la guía), y delega el scrapeo/guardado a la función importar-vym-wol existente.
+// Cron autónomo: lee las guías de actividades publicadas en wol.jw.org (cada guía trae
+// todas las semanas de un bimestre con el enlace de cada una), toma la guía de hoy y las
+// siguientes, y delega el scrapeo/guardado a la función importar-vym-wol existente, que
+// crea las semanas que faltan y actualiza las que cambiaron.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { leerGuias, urlsDeGuias, WOL_HEADERS, type Guia } from "../_shared/guia-wol.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,47 +17,6 @@ function toIsoDate(d: Date): string {
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
-}
-
-function mondayOf(date: Date): Date {
-  const day = date.getUTCDay(); // 0=dom
-  const diff = (day === 0 ? -6 : 1) - day;
-  const d = new Date(date);
-  d.setUTCDate(d.getUTCDate() + diff);
-  return d;
-}
-
-// Semana ISO-8601 (año puede diferir del año calendario en los bordes de diciembre/enero).
-function isoWeekOf(date: Date): { isoYear: number; isoWeek: number } {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayNum = (d.getUTCDay() + 6) % 7; // lunes=0 ... domingo=6
-  d.setUTCDate(d.getUTCDate() - dayNum + 3); // jueves de esa semana
-  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-  const firstDayNum = (firstThursday.getUTCDay() + 6) % 7;
-  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDayNum + 3);
-  const isoWeek = 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
-  return { isoYear: d.getUTCFullYear(), isoWeek };
-}
-
-// Resuelve, para una semana dada, la URL del documento real de "Vida y Ministerio"
-// consultando la página-índice estable de wol.jw.org (no requiere adivinar IDs).
-async function resolverUrlSemana(monday: Date): Promise<string | null> {
-  const { isoYear, isoWeek } = isoWeekOf(monday);
-  const indexUrl = `https://wol.jw.org/es/wol/meetings/r4/lp-s/${isoYear}/${isoWeek}`;
-  const resp = await fetch(indexUrl, {
-    headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; SuiteProBot/1.0; +https://suitepro.org)",
-      "Accept-Language": "es",
-    },
-  });
-  if (!resp.ok) return null;
-  const html = await resp.text();
-  // El bloque de "Vida y Ministerio" trae la clase "pub-mwb" en el <li> que envuelve el enlace.
-  const bloque = html.match(/<li[^>]*class="[^"]*\bpub-mwb\b[^"]*"[\s\S]*?<\/li>/i);
-  const fuente = bloque ? bloque[0] : html;
-  const m = fuente.match(/href="(\/es\/wol\/d\/r4\/lp-s\/\d+)"/);
-  if (!m) return null;
-  return `https://wol.jw.org${m[1]}`;
 }
 
 Deno.serve(async (req) => {
@@ -113,49 +73,47 @@ Deno.serve(async (req) => {
     const ejecucionId = crypto.randomUUID();
     const inicioCorrida = Date.now();
 
-    // Ventana: por defecto, desde el lunes de la semana actual en adelante. Si el
-    // caller manda "continuar_desde" (botón "Sincronizar de nuevo" dentro de los
-    // 90s posteriores a una corrida), se arranca desde esa fecha en vez de la
-    // semana actual — así una segunda corrida inmediata avanza a las siguientes
-    // semanas en lugar de revisar otra vez las mismas.
+    // Ventana: la guía de actividades de hoy (completa, incluidas sus semanas ya pasadas) y las
+    // siguientes que WOL tenga publicadas. Si el caller manda "continuar_desde" (botón
+    // "Sincronizar de nuevo" dentro de los 90s posteriores a una corrida), se parte desde esa
+    // fecha: así una segunda corrida inmediata avanza a las guías siguientes.
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const continuarDesde = typeof body?.continuar_desde === "string" ? body.continuar_desde : null;
-    const hoy = new Date();
-    let cursor = continuarDesde ? mondayOf(new Date(`${continuarDesde}T00:00:00Z`)) : mondayOf(hoy);
+    const referencia = continuarDesde ? new Date(`${continuarDesde}T00:00:00Z`) : new Date();
+    const referenciaStr = toIsoDate(referencia);
 
-    // Desde la semana actual en adelante (NUNCA hacia atrás), resolver la URL real de
-    // cada semana hasta que WOL no tenga más contenido publicado — se revisan TODAS
-    // las semanas de la ventana, existan o no en la base, para poder detectar cambios
-    // de contenido en semanas ya guardadas (no solo crear las que faltan). Se limita
-    // la cantidad de semanas por corrida (no todo lo disponible de una vez) para no
-    // agotar los recursos de la función; si queda un remanente grande, las próximas
-    // corridas del cron lo van completando.
-    const MAX_SEMANAS_POR_CORRIDA = 10;
-    // Las semanas son independientes entre sí, así que se resuelven todas en
-    // paralelo (en vez de una por una) — evita ~10 round-trips secuenciales a
-    // wol.jw.org, que era el grueso del tiempo de la corrida.
-    const candidatas: Array<{ semana: Date; fechaStr: string }> = [];
-    {
-      let s = cursor;
-      for (let i = 0; i < MAX_SEMANAS_POR_CORRIDA; i++) {
-        candidatas.push({ semana: s, fechaStr: toIsoDate(s) });
-        s = new Date(s.getTime() + 7 * 86400000);
-      }
-    }
-    const urls = await Promise.all(candidatas.map((c) => resolverUrlSemana(c.semana)));
-
+    // importar-vym-wol acepta hasta 20 semanas por llamada: se agregan guías completas
+    // (la primera siempre) mientras quepan; las demás quedan para la próxima corrida.
+    const MAX_SEMANAS_POR_CORRIDA = 20;
+    const todasLasGuias = await leerGuias(await urlsDeGuias(referencia.getUTCFullYear() - 1));
+    const vigentes: Guia[] = todasLasGuias.filter((g) => {
+      const ultima = new Date(`${g.semanas[g.semanas.length - 1].fecha_semana}T00:00:00Z`);
+      return toIsoDate(new Date(ultima.getTime() + 6 * 86400000)) >= referenciaStr;
+    });
     const items: Array<{ url: string; fecha_semana: string }> = [];
-    let detenidoEn: string | null = null;
-    let masPendiente = false;
-    for (let i = 0; i < candidatas.length; i++) {
-      const url = urls[i];
-      if (!url) {
-        detenidoEn = candidatas[i].fechaStr;
-        break;
-      }
-      items.push({ url, fecha_semana: candidatas[i].fechaStr });
-      if (i === MAX_SEMANAS_POR_CORRIDA - 1) masPendiente = true;
+    let guiasUsadas = 0;
+    for (const g of vigentes) {
+      if (guiasUsadas > 0 && items.length + g.semanas.length > MAX_SEMANAS_POR_CORRIDA) break;
+      items.push(...g.semanas.map((w) => ({ url: w.url, fecha_semana: w.fecha_semana })));
+      guiasUsadas++;
     }
+    const masPendiente = guiasUsadas < vigentes.length;
+    // La guía puede listar semanas cuyo programa WOL todavía no publica (el documento da 404):
+    // se saltan y se anota la primera como "detenido en".
+    const disponible = await Promise.all(items.map(async (it) => {
+      try {
+        const r = await fetch(it.url, { headers: WOL_HEADERS });
+        await r.body?.cancel();
+        return r.ok;
+      } catch {
+        return false;
+      }
+    }));
+    const primeraNoPublicada = items.find((_, i) => !disponible[i])?.fecha_semana ?? null;
+    const publicados = items.filter((_, i) => disponible[i]);
+    items.length = 0;
+    items.push(...publicados);
+    const detenidoEn: string | null = primeraNoPublicada ?? (items.length === 0 ? referenciaStr : null);
     const ultimaSemanaRevisada = items.length > 0 ? items[items.length - 1].fecha_semana : null;
     // Semana siguiente a la última revisada — es desde donde continuaría una
     // próxima corrida si el usuario usa el botón de continuación (90s).
@@ -165,7 +123,7 @@ Deno.serve(async (req) => {
 
     if (items.length === 0) {
       return new Response(
-        JSON.stringify({ ok: true, mensaje: "WOL todavía no publica contenido para esa semana", detenido_en: detenidoEn }),
+        JSON.stringify({ ok: true, mensaje: "WOL todavía no publica una guía de actividades para esas fechas", detenido_en: detenidoEn }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
