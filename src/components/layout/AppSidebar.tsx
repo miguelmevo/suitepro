@@ -1,5 +1,3 @@
-import { Receipt } from "lucide-react";
-import { useAccesoRendiciones } from "@/hooks/useAccesoRendiciones";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -124,7 +122,6 @@ export function AppSidebar() {
     "SUITEPRO";
 
   const isSuperAdmin = roles.includes("super_admin");
-  const { puedeVer: puedeVerRendiciones } = useAccesoRendiciones();
 
   const visiblePredicacionItems = predicacionItems.filter((i) => canView(i.modulo));
   const visibleReunionPublicaItems = reunionPublicaItems.filter((i) => canView(i.modulo));
@@ -283,21 +280,6 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               )}
             </SidebarMenuItem>
-
-            {puedeVerRendiciones && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={currentPath.startsWith("/rendiciones")} tooltip="Rendiciones">
-                  <NavLink
-                    to="/rendiciones"
-                    className="flex items-center gap-2"
-                    activeClassName="bg-sidebar-accent text-sidebar-accent-foreground"
-                  >
-                    <Receipt className="h-4 w-4" />
-                    {!collapsed && <span>Rendiciones</span>}
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
 
             {/* Territorios (página pública: mapa, No Pasar, manzanas trabajadas)
                 - Visible para todos, sin permisos. No confundir con
