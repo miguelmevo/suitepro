@@ -2,6 +2,7 @@
 // Descarga y parsea programas semanales oficiales de wol.jw.org
 // y los guarda en plantillas_vida_ministerio_oficial.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { esUrlGuia, expandirUrlGuia, leerGuias, WOL_HEADERS } from "../_shared/guia-wol.ts";
 import { DOMParser, Element } from "https://deno.land/x/deno_dom@v0.1.45/deno-dom-wasm.ts";
 
 const corsHeaders = {
@@ -572,11 +573,6 @@ function calcularDiff(anterior: Record<string, unknown>, nuevo: Record<string, u
   return cambios;
 }
 
-const WOL_HEADERS = {
-  "User-Agent": "Mozilla/5.0 (compatible; SuiteProBot/1.0; +https://suitepro.org)",
-  "Accept-Language": "es",
-};
-
 // Si la URL es la página-índice de una semana (.../wol/meetings/r4/lp-s/2027/07), devuelve la
 // URL del documento de Vida y Ministerio que enlaza; cualquier otra URL se devuelve igual.
 async function resolverIndiceSemana(url: string): Promise<string> {
@@ -912,6 +908,18 @@ Deno.serve(async (req) => {
       items = body.urls
         .filter((u: unknown) => typeof u === "string" && (u as string).startsWith("http"))
         .map((u: string) => ({ url: u.trim(), fecha_semana: null }));
+    }
+
+    // Una URL de guía de actividades (bimestre completo, o todo un año) se reemplaza por una
+    // entrada por cada semana que lista, con su fecha.
+    if (items.some((it) => esUrlGuia(it.url))) {
+      const expandido: typeof items = [];
+      for (const it of items) {
+        if (!esUrlGuia(it.url)) { expandido.push(it); continue; }
+        const guias = await leerGuias(await expandirUrlGuia(it.url));
+        for (const g of guias) for (const w of g.semanas) expandido.push({ url: w.url, fecha_semana: w.fecha_semana });
+      }
+      items = expandido;
     }
 
     if (items.length === 0) {
