@@ -26,6 +26,7 @@ import {
   ModuloPermiso,
   PermisoFila,
   ajustarPublicacion,
+  esAccion,
 } from "@/lib/permisos";
 import { AppRole } from "@/hooks/useAuth";
 import { PerfilPermiso, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
@@ -511,7 +512,7 @@ export function PermisosModal({
                     className="h-7 text-xs"
                     onClick={() => {
                       const e = emptyEstado();
-                      for (const m of MODULOS) e[m.id] = { ver: true, crear: false, editar: false, eliminar: false };
+                      for (const m of MODULOS) e[m.id] = { ver: !esAccion(m.id), crear: false, editar: false, eliminar: false };
                       setEstado(e);
                       activarModoUsuario();
                     }}
