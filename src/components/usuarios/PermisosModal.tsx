@@ -30,6 +30,7 @@ import {
 } from "@/lib/permisos";
 import { AppRole } from "@/hooks/useAuth";
 import { PerfilPermiso, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
+import { useAuthContext } from "@/contexts/AuthProvider";
 import { usePerfilesAsignados } from "@/hooks/usePerfilesAsignados";
 
 // Prioridad de app_role: define el rol principal cuando hay múltiples perfiles de sistema seleccionados
@@ -92,6 +93,8 @@ export function PermisosModal({
   const { perfilesSistema, perfiles, crear: crearPerfil, isLoading: loadingPerfiles } = usePerfilesPermisos(congregacionId);
   const { perfilesAsignados, isFetching: cargandoAsignados, guardar: guardarPerfilesAsignados } = usePerfilesAsignados(userId, congregacionId);
 
+  const { user: usuarioActual, roles: misRoles } = useAuthContext();
+  const soySuperAdmin = misRoles.includes("super_admin");
   const [estado, setEstado] = useState<Estado>(() => emptyEstado());
   const [rolPrincipal, setRolPrincipal] = useState<AppRole>("user");
   // IDs unificados: puede ser un perfil de sistema o uno personalizado
@@ -255,6 +258,27 @@ export function PermisosModal({
     }
   };
 
+  // Un administrador tiene siempre todos los roles (también los que se creen después):
+  // se muestran marcados y en gris. Solo el super admin puede quitar el rol de Administrador.
+  const perfilAdmin = perfilesSistema.find((p) => p.app_role === "admin");
+  const esAdmin = !modoAdmin && !!perfilAdmin && selectedIds.has(perfilAdmin.id);
+  const adminProtegido = !soySuperAdmin && rolActual === "admin";
+  const estadoVisible = useMemo(() => {
+    if (!esAdmin) return estado;
+    const e = emptyEstado();
+    for (const m of MODULOS) {
+      if (m.id === "ui_forzar_desktop") e[m.id] = estado[m.id];
+      else e[m.id] = MODULOS_SOLO_VER.has(m.id)
+        ? { ver: true, crear: false, editar: false, eliminar: false }
+        : { ver: true, crear: true, editar: true, eliminar: true };
+    }
+    return e;
+  }, [esAdmin, estado]);
+  // Nadie puede quitarse a sí mismo todos sus roles.
+  const sinRolesPropios =
+    !soySuperAdmin && !!userId && userId === usuarioActual?.id && !esAdmin &&
+    MODULOS.every((m) => !Object.values(estado[m.id]).some(Boolean));
+
   const guardar = useMutation({
     mutationFn: async (_opciones: { cerrar: boolean }) => {
       if (!userId || !congregacionId) throw new Error("Datos incompletos");
@@ -267,14 +291,14 @@ export function PermisosModal({
       if (rolError) throw rolError;
 
       const rows = MODULOS.filter((m) => {
-        const s = estado[m.id];
+        const s = estadoVisible[m.id];
         return s.ver || s.crear || s.editar || s.eliminar;
       }).map((m) => ({
         modulo: m.id,
-        puede_ver: estado[m.id].ver,
-        puede_crear: estado[m.id].crear,
-        puede_editar: estado[m.id].editar,
-        puede_eliminar: estado[m.id].eliminar,
+        puede_ver: estadoVisible[m.id].ver,
+        puede_crear: estadoVisible[m.id].crear,
+        puede_editar: estadoVisible[m.id].editar,
+        puede_eliminar: estadoVisible[m.id].eliminar,
       }));
 
       // Borra las filas anteriores e inserta las nuevas en una sola
@@ -303,19 +327,22 @@ export function PermisosModal({
   });
 
   const activePerfiles = [
-    ...perfilesSistema.filter((p) => selectedIds.has(p.id)),
-    ...perfiles.filter((p) => selectedIds.has(p.id)),
+    ...perfilesSistema.filter((p) => esAdmin || selectedIds.has(p.id)),
+    ...perfiles.filter((p) => esAdmin || selectedIds.has(p.id)),
   ];
 
   const renderPerfilCard = (p: PerfilPermiso) => {
-    const selected = selectedIds.has(p.id);
+    const selected = esAdmin || selectedIds.has(p.id);
+    const bloqueado = !modoAdmin && (p.app_role === "admin" ? adminProtegido : esAdmin);
     return (
       <button
         key={p.id}
         type="button"
-        onClick={modoAdmin ? undefined : () => togglePerfil(p)}
+        onClick={modoAdmin || bloqueado ? undefined : () => togglePerfil(p)}
+        aria-disabled={bloqueado}
+        title={bloqueado ? "El Administrador tiene siempre todos los roles" : undefined}
         className={`flex items-center gap-2.5 border rounded-lg px-3 py-2 text-left transition-colors w-full ${
-          modoAdmin ? "cursor-default" : ""
+          bloqueado ? "opacity-50 grayscale cursor-not-allowed" : modoAdmin ? "cursor-default" : ""
         } ${
           selected
             ? "border-primary/40 bg-primary/5"
@@ -498,6 +525,7 @@ export function PermisosModal({
                 <div className="flex flex-wrap items-center gap-1.5 mb-3">
                   <Button
                     type="button"
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -512,6 +540,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -530,6 +559,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -589,7 +619,7 @@ export function PermisosModal({
                         (m) => !(MODULOS_SOLO_VER.has(m.id) && a !== "ver"),
                       );
                       if (applicable.length === 0) return false;
-                      const count = applicable.filter((m) => estado[m.id][a]).length;
+                      const count = applicable.filter((m) => estadoVisible[m.id][a]).length;
                       if (count === 0) return false;
                       if (count === applicable.length) return true;
                       return "indeterminate";
@@ -625,6 +655,7 @@ export function PermisosModal({
                                     <Checkbox
                                       checked={getGroupState(a.id)}
                                       onCheckedChange={(v) => toggleGroup(a.id, v === true)}
+                                      disabled={esAdmin}
                                       className="h-3 w-3"
                                     />
                                   </div>
@@ -646,7 +677,8 @@ export function PermisosModal({
                                           <span className="text-muted-foreground/40">—</span>
                                         ) : (
                                           <Checkbox
-                                            checked={estado[m.id][a]}
+                                            checked={estadoVisible[m.id][a]}
+                                            disabled={esAdmin && m.id !== "ui_forzar_desktop"}
                                             onCheckedChange={(v) => toggle(m.id, a, v === true)}
                                             className="h-3 w-3"
                                           />
@@ -667,6 +699,10 @@ export function PermisosModal({
             )}
           </TabsContent>
         </Tabs>
+
+        {sinRolesPropios && listo && (
+          <p className="px-5 pt-2 text-xs text-destructive shrink-0">No puedes quitarte todos tus roles.</p>
+        )}
 
         <DialogFooter className="px-5 py-3 border-t shrink-0">
           {modoAdmin ? (
@@ -696,14 +732,14 @@ export function PermisosModal({
                 variant="secondary"
                 size="sm"
                 onClick={() => guardar.mutate({ cerrar: false })}
-                disabled={guardar.isPending || !listo}
+                disabled={guardar.isPending || !listo || sinRolesPropios}
               >
                 Aplicar
               </Button>
               <Button
                 size="sm"
                 onClick={() => guardar.mutate({ cerrar: true })}
-                disabled={guardar.isPending || !listo}
+                disabled={guardar.isPending || !listo || sinRolesPropios}
               >
                 {guardar.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
                 OK
