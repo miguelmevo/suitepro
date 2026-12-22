@@ -81,30 +81,10 @@ const signUpSchema = z.object({
 
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
-// Función para generar slug aleatorio
-const generateRandomSlug = () => {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < 12; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-};
-
-// Función para generar slug desde nombre
-const generateSlug = (nombre: string) => {
-  return nombre
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "")
-    .substring(0, 50);
-};
-
 export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading: authLoading, signIn, signUp } = useAuthContext();
+  const { user, loading: authLoading, signIn } = useAuthContext();
   const { congregacion, isLoading: slugLoading, error: slugError, isDominioPrincipal, codigo } = useCongregacionBySlug();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -55,7 +55,7 @@ function addMins(hhmm: string, mins: number): string {
 }
 
 export const ImpresionVidaMinisterio = forwardRef<HTMLDivElement, Props>(
-  ({ programas, participantes, congregacionNombre, mesAnio, consejoMaestrosMins = 0, diasReunion }, ref) => {
+  ({ programas, participantes, congregacionNombre, consejoMaestrosMins = 0, diasReunion }, ref) => {
     const getNombre = (id: string | null | undefined) => {
       if (!id) return "—";
       const p = participantes.find((x) => x.id === id);
@@ -167,7 +167,6 @@ export const ImpresionVidaMinisterio = forwardRef<HTMLDivElement, Props>(
 
       const dEstudio = eb.duracion || 30;
       const dConclusion = eb.palabras_conclusion_duracion || 3;
-      const dCancionFinal = eb.cantico_final_duracion || 5;
       const esVisita = !!programa.estudio_biblico?.visita_superintendente;
       let tEstudio = "", tConclusion = "", tCancionFinal = "";
       if (esVisita) {

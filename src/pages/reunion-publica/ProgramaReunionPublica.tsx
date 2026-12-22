@@ -46,7 +46,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getProgramaPdfSignedUrl } from "@/lib/programaPdfUrl";
 import { CierreProgramaModal } from "@/components/programa/CierreProgramaModal";
 import { SelectorMesPopover } from "@/components/programa/SelectorMesPopover";
 import { useDiasEspeciales } from "@/hooks/useDiasEspeciales";
@@ -280,7 +279,7 @@ export default function ProgramaReunionPublica() {
   const { roles, getRoleInCongregacion, user } = useAuthContext();
   const isSuperAdmin = roles.includes("super_admin");
   const rolEnCong = congregacionActual?.id ? getRoleInCongregacion(congregacionActual.id) : null;
-  const { usos: iaUsos, limite: iaLimite, agotado: iaAgotado } = useIaUsoMensual(congregacionActual?.id || null, user?.email);
+  useIaUsoMensual(congregacionActual?.id || null, user?.email);
   const invalidarIaUso = useInvalidarIaUsoMensual();
 
   const handleAsignarConIA = async () => {
@@ -435,23 +434,6 @@ export default function ProgramaReunionPublica() {
     }
   };
 
-  const handleShare = async () => {
-    if (!programaPublicadoExistente?.pdf_path) return;
-    const url = await getProgramaPdfSignedUrl(programaPublicadoExistente.pdf_path);
-    if (!url) { alert("No se pudo generar el enlace del PDF"); return; }
-    const shareData = {
-      title: `Programa Reunión Pública - ${MESES[mes]} ${anio}`,
-      text: `Programa de Reunión Pública para ${MESES[mes]} ${anio}`,
-      url,
-    };
-    if (navigator.share && navigator.canShare(shareData)) {
-      try { await navigator.share(shareData); } catch {}
-    } else {
-      await navigator.clipboard.writeText(url);
-      alert("Enlace copiado al portapapeles (válido por 1 hora)");
-    }
-  };
-
 
   const handleLimpiar = async () => {
     if (!congregacionActual?.id) return;
@@ -514,8 +496,6 @@ export default function ProgramaReunionPublica() {
         ((i.fecha_fin ?? i.fecha_inicio) >= fecha) &&
         (i.tipo_responsabilidad.includes("todas") || i.tipo_responsabilidad.includes("reunion_publica")),
     );
-
-  const estaIndisponibleRP = (participanteId: string, fecha: string) => !!indisponibilidadRP(participanteId, fecha);
 
   const fechaCortaRP = (f: string) => format(parseISO(f), "d MMM", { locale: es });
 

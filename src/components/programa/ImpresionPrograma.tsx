@@ -51,7 +51,7 @@ interface ImpresionProgramaProps {
 }
 
 export const ImpresionPrograma = forwardRef<HTMLDivElement, ImpresionProgramaProps>(
-  ({ programa, horarios, fechas, puntos, territorios, participantes, gruposPredicacion, diasEspeciales, mensajesAdicionales, diasReunionConfig, direccionesBloqueadas = [], mesAnio, colorTema = "blue" }, ref) => {
+  ({ programa, horarios, fechas, puntos, territorios, participantes, gruposPredicacion, mensajesAdicionales, diasReunionConfig, mesAnio, colorTema = "blue" }, ref) => {
     
     // Obtener colores del tema para el PDF
     const theme = getColorTheme(colorTema);

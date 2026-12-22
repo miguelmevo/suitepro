@@ -39,7 +39,6 @@ export function AgregarParticipanteGrupoModal({
   onOpenChange,
   grupoDestino,
   participantes,
-  grupos,
   onAsignar,
 }: AgregarParticipanteGrupoModalProps) {
   const [busqueda, setBusqueda] = useState("");
@@ -52,12 +51,6 @@ export function AgregarParticipanteGrupoModal({
       (`${p.nombre} ${p.apellido}`.toLowerCase().includes(busqueda.toLowerCase()) ||
         `${p.apellido} ${p.nombre}`.toLowerCase().includes(busqueda.toLowerCase()))
   );
-
-  const getGrupoNombre = (grupoId: string | null) => {
-    if (!grupoId) return null;
-    const g = grupos.find((gr) => gr.id === grupoId);
-    return g ? `Grupo ${g.numero}` : null;
-  };
 
   const handleAsignar = (participanteId: string) => {
     onAsignar(participanteId, grupoDestino.id);

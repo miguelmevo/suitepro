@@ -139,9 +139,6 @@ class Dibujante {
     const wi = ANCHO - borde * 2;
     let cy = y + borde;
     const secciones: (() => void)[] = [];
-
-    // Mensaje adicional (banda de color arriba)
-    let alto = borde;
     const dibujar: { alto: number; pintar: (yy: number) => void }[] = [];
 
     if (b.mensaje) {

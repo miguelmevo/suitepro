@@ -13,7 +13,6 @@ import { useLectoresEbc } from "@/hooks/useLectoresEbc";
 const COLOR_1 = "hsl(var(--primary))";
 const COLOR_2 = "hsl(162 73% 36%)";
 const COLOR_3 = "hsl(280 65% 60%)";
-const COLOR_4 = "hsl(28 90% 55%)";
 const COLOR_VARONES = "hsl(210 80% 55%)";
 const COLOR_MUJERES = "hsl(330 75% 60%)";
 const COLOR_NO_UTILIZADO = "hsl(var(--muted-foreground))";

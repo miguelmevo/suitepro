@@ -312,7 +312,6 @@ const EditorVidaMinisterio = forwardRef<EditorVidaMinisterioHandle, EditorVidaMi
       return null;
     }
   }, [diasReunionConfig, fechaSemana]);
-  const horaInicioVyM = reunionVyM?.horario?.hora_entre_semana || "19:30";
   const fechaReunionVyM = reunionVyM?.fecha ?? null;
   const consejoMaestrosMins = (getConfigValue("consejo_presidente_maestros")?.minutos as number | undefined) ?? 0;
   const mesAnioVyM = useMemo(() => {

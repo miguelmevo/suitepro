@@ -735,7 +735,6 @@ function FormContent({
   submitLabel,
   showDelete,
   showHorarioSelector,
-  isEditing,
   franja,
 }: FormContentProps) {
   // Derivar estados de tipoAsignacion
@@ -743,9 +742,6 @@ function FormContent({
   const esPorGrupos = tipoAsignacion === "por_grupos";
   const esPorGrupoIndividual = tipoAsignacion === "por_grupo_individual";
   const { usaTerritorio, usaPuntoEncuentro, detallePorGrupo } = camposSegunModalidad(modalidad, esPorGrupoIndividual);
-  // Con cartas/teléfono en modo individual no hay nada que cargar grupo por
-  // grupo: la salida se guarda como una sola fila con el territorio de cartas.
-  const usaListaGrupos = (esPorGrupos || esPorGrupoIndividual) && detallePorGrupo;
   // Ahí tampoco hay un capitán único: sale el superintendente de cada grupo.
   const individualSinDetalle = esPorGrupoIndividual && !detallePorGrupo;
 

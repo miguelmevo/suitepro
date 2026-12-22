@@ -670,7 +670,6 @@ export default function ProgramaAsignacionesServicio() {
         : nextBoundarySet;
     const yaEnEsteSlot = asigByKey.get(`${fecha}__${tipo}`)?.participante_id || null;
     const esAcomodador = ACOMODADOR_TIPOS.has(tipo);
-    const esEntrada = tipo === "acomodador_entrada_1" || tipo === "acomodador_entrada_2";
     // Nadie de un grupo con Aseo o Hospitalidad ese día puede ser Acomodador
     // (auditorio, entrada 1 o 2) el mismo día.
     const gruposAseoHospHoy = ([...ASEO_TIPOS, ...HOSPITALIDAD_TIPOS] as TipoAsignacionServicio[])
@@ -1550,7 +1549,7 @@ export default function ProgramaAsignacionesServicio() {
   const rolEnCong = congregacionActual?.id ? getRoleInCongregacion(congregacionActual.id) : null;
   // Quién puede abrir/cerrar el candado manualmente
   const puedeCerrarAbrir = isSuperAdmin || rolEnCong === "admin" || puedeCerrarAsigServ;
-  const { bloqueado: bloqueadoPorFecha, mensaje: mensajeBloqueoPorFecha } = useProgramaBloqueado(new Date(year, month, 1), "asignaciones", isSuperAdmin, cfgAsig);
+  const { bloqueado: bloqueadoPorFecha } = useProgramaBloqueado(new Date(year, month, 1), "asignaciones", isSuperAdmin, cfgAsig);
   // Cuando el programa está cerrado manualmente nadie puede editar — ni admin ni super_admin
   // deben abrir primero usando el candado (que sí pueden ver si tienen puedeCerrarAbrir)
   const esReadOnly = (!puedeEditar && !puedeCrear) || estaCerrado || (bloqueadoPorFecha && !isSuperAdmin);

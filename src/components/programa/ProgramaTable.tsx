@@ -598,50 +598,6 @@ export function ProgramaTable({
     setMensajeAdicionalOpen(null);
   };
 
-  const renderCeldasVacias = (fecha: string, horario: HorarioSalida | undefined, esMananaSector: boolean) => {
-    const numCeldas = esMananaSector ? 5 : 4;
-    if (!horario) {
-      if (esMananaSector) {
-        return (
-          <>
-            <TableCell className="border-r text-center text-sm text-muted-foreground">-</TableCell>
-            <TableCell className="border-r text-center text-sm text-muted-foreground">-</TableCell>
-            <TableCell className="border-r text-sm text-muted-foreground">-</TableCell>
-            <TableCell className="border-r text-center text-sm text-muted-foreground">-</TableCell>
-            <TableCell className="text-center text-sm text-muted-foreground border-r-2 border-muted-foreground/40">-</TableCell>
-          </>
-        );
-      }
-      return (
-        <>
-          <TableCell className="border-r text-center text-sm text-muted-foreground">-</TableCell>
-          <TableCell className="border-r text-sm text-muted-foreground">-</TableCell>
-          <TableCell className="border-r text-center text-sm text-muted-foreground">-</TableCell>
-          <TableCell className="text-center text-sm text-muted-foreground">-</TableCell>
-        </>
-      );
-    }
-
-    return (
-      <TableCell colSpan={numCeldas} className={cn("p-0", esMananaSector && "border-r-2 border-muted-foreground/40")}>
-        <EntradaCeldaForm
-          fecha={fecha}
-          horario={horario}
-          horarios={horarios}
-          puntos={puntos}
-          territorios={territorios}
-          participantes={participantes}
-          gruposPredicacion={gruposPredicacion}
-          diasEspeciales={diasEspeciales}
-          onSubmit={safeCrearEntrada}
-          onUpdate={safeActualizarEntrada}
-          onDelete={safeEliminarEntrada}
-          isLoading={isCreating}
-        />
-      </TableCell>
-    );
-  };
-
   const renderGruposGrid = (entrada: ProgramaConDetalles, horario: HorarioSalida, fecha: string, esMananaSector: boolean) => {
     const asignaciones = (entrada.asignaciones_grupos || []).filter(a => !a.disabled);
     
@@ -652,9 +608,6 @@ export function ProgramaTable({
     const visitaSS = visitaSSDe(asignaciones);
     const esPorGrupoIndividual = asignaciones.length > 0 && (!tieneCapitan || !!visitaSS);
     const capitanVisita = participantes.find((p) => p.id === visitaSS?.capitan_id);
-    
-    // Calcular cantidad total de grupos
-    const cantidadGrupos = asignaciones.length;
     
     if (esPorGrupoIndividual) {
       // Modo "Por grupo individual": G1: 1 / G2: 10 / G3: 17...
@@ -1398,7 +1351,7 @@ export function ProgramaTable({
         <TableBody>
         {fechas.map((fecha, fechaIndex) => {
             const mensajeAdicionalExistente = getMensajeAdicionalExistente(fecha);
-            const { diaSemana, diaNumero, esFinDeSemana } = formatDia(fecha);
+            const { diaSemana, diaNumero } = formatDia(fecha);
             const mensajeReunion = getMensajeReunion(fecha);
 
             const bloqueosEspeciales = getBloqueosEspeciales(fecha);
@@ -1478,7 +1431,6 @@ export function ProgramaTable({
 
             for (let i = 0; i < maxFilas; i++) {
               const esPrimeraFila = i === 0;
-              const esUltimaFila = i === maxFilas - 1;
 
               // Determinar si esta fila debe renderizar celdas de mañana/tarde
               const renderManana = mananaIndices.has(i);

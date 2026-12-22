@@ -59,13 +59,6 @@ interface Props {
 
 type Columna = { label: string; tipos: TipoAsignacionServicio[]; tipo?: "responsables" };
 
-// Orden y agrupación de columnas para el formato vertical
-const ACOMODADORES: TipoAsignacionServicio[] = ["acomodador_auditorio", "acomodador_entrada_1", "acomodador_entrada_2"];
-const MICROFONOS: TipoAsignacionServicio[] = ["plataforma", "pasillo_1", "pasillo_2"];
-const AUDIOVIDEO: TipoAsignacionServicio[] = ["audio", "video", "zoom"];
-const ASEO: TipoAsignacionServicio[] = ["aseo_1", "aseo_2"];
-const HOSPITALIDAD: TipoAsignacionServicio[] = ["hospitalidad"];
-
 export const ImpresionAsignacionesServicioVertical = forwardRef<HTMLDivElement, Props>(
   ({ fechasReunion, tipos, asignaciones, participantes, grupos, congregacionNombre, mesAnio, colorTema = "blue", diasEspeciales = [], mensajesAdicionales = [], nota }, ref) => {
     const especialPorFecha = new Map<string, { mensaje: string; color: string }[]>();
@@ -86,7 +79,6 @@ export const ImpresionAsignacionesServicioVertical = forwardRef<HTMLDivElement, 
     asignaciones.forEach((a) => byKey.set(`${a.fecha}__${a.tipo_asignacion}`, a));
 
     const tipoMap = new Map(tipos.map((t) => [t.value, t]));
-    const filterPresent = (vals: TipoAsignacionServicio[]) => vals.filter((v) => tipoMap.has(v));
 
     // Cada "grupo" tiene columnas; cada columna puede agrupar varios tipos (se apilan en una misma celda)
     const buildCol = (label: string, vals: TipoAsignacionServicio[]) => {

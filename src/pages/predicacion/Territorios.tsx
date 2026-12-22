@@ -1,7 +1,5 @@
 import { useState, lazy, Suspense } from "react";
-import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, Loader2, MapPin, Image, Ban, ShieldAlert, History } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -48,11 +46,8 @@ import { usePermisos } from "@/hooks/usePermisos";
 const HistorialTerritoriosContent = lazy(() => import("./HistorialTerritorios"));
 
 export default function Territorios() {
-  const { roles } = useAuthContext();
-  const { congregacionActual } = useCongregacion();
-  const isSuperAdmin = roles.includes("super_admin");
-  const congregacionId2 = congregacionActual?.id || "";
-  const { isAdminOrEditorInCongregacion, getRoleInCongregacion } = useAuthContext();
+  useAuthContext();
+  useCongregacion();
   const { canCreate, canEdit, canDelete, canView } = usePermisos();
   const puedeCrear = canCreate("predicacion_territorios");
   const puedeEditar = canEdit("predicacion_territorios");
@@ -382,8 +377,6 @@ export default function Territorios() {
     }
   };
 
-  const navigate = useNavigate();
-  const isMobile = useIsMobile();
 
   if (isLoading) {
     return (

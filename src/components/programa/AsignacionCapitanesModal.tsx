@@ -68,16 +68,10 @@ interface AsignacionCapitanesModalProps {
 
 export function AsignacionCapitanesModal({
   horarios,
-  programa,
-  fechas,
-  diasEspeciales = [],
-  diasReunionConfig,
   canManageCapitanes = true,
   congregacionId = null,
   anio,
   mes,
-  onActualizarEntrada,
-  onCrearEntrada,
 }: AsignacionCapitanesModalProps) {
   const [open, setOpen] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);

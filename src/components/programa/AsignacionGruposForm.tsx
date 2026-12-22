@@ -47,7 +47,6 @@ export function AsignacionGruposForm({
   puntosEncuentro,
   asignacionesIniciales = [],
   onSubmit,
-  onCancel,
   isLoading,
   submitLabel = "Guardar",
 }: AsignacionGruposFormProps) {
