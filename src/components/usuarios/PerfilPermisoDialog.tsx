@@ -24,7 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ACCIONES, ACCIONES as _, MODULOS, MODULOS_SOLO_VER, ModuloPermiso, AccionPermiso, ajustarPublicacion } from "@/lib/permisos";
+import { ACCIONES, ACCIONES as _, MODULOS, MODULOS_SOLO_VER, ModuloPermiso, AccionPermiso, ajustarPublicacion, esAccion } from "@/lib/permisos";
 import { PerfilPermiso, PerfilPermisoInput, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
 
 type Estado = Record<ModuloPermiso, Record<AccionPermiso, boolean>>;
@@ -253,7 +253,7 @@ export function PerfilPermisoDialog({ open, onOpenChange, congregacionId, perfil
               size="sm"
               onClick={() => {
                 const e = emptyEstado();
-                for (const m of MODULOS) e[m.id] = { ver: true, crear: false, editar: false, eliminar: false };
+                for (const m of MODULOS) e[m.id] = { ver: !esAccion(m.id), crear: false, editar: false, eliminar: false };
                 setEstado(e);
               }}
             >

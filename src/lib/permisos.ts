@@ -151,11 +151,13 @@ const FULL = { ver: true, crear: true, editar: true, eliminar: true };
 const VIEW = { ver: true, crear: false, editar: false, eliminar: false };
 const EDIT_NO_DEL = { ver: true, crear: true, editar: true, eliminar: false };
 
+/** Publicar y cerrar solo tienen la casilla "Ver", pero son acciones: nunca van en "solo lectura". */
+export const esAccion = (id: ModuloPermiso) => id.startsWith("publicacion_") || id.startsWith("cierre_");
+
 function buildAll(value: { ver: boolean; crear: boolean; editar: boolean; eliminar: boolean }) {
   const out: Partial<Record<ModuloPermiso, typeof value>> = {};
   for (const m of MODULOS) {
-    // "Publicar/despublicar" nunca se da por defecto en lectura: es una acción de escritura.
-    if (m.id.startsWith("publicacion_") && value === VIEW) continue;
+    if (esAccion(m.id) && value === VIEW) continue;
     if (MODULOS_SOLO_VER.has(m.id)) {
       out[m.id] = { ver: value.ver, crear: false, editar: false, eliminar: false };
     } else {
