@@ -102,7 +102,7 @@ export function HuerfanosTab({ loadingOrphans, sortedOrphans, orphanSortConfig, 
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => deleteOrphanUser.mutate(user.id)}
+                                    onClick={() => deleteOrphanUser.mutate({ userId: user.id })}
                                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                   >
                                     Eliminar permanentemente
