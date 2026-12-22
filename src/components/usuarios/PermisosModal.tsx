@@ -301,8 +301,7 @@ export function PermisosModal({
     if (!esAdmin) return estado;
     const e = emptyEstado();
     for (const m of MODULOS) {
-      if (m.id === "ui_forzar_desktop") e[m.id] = estado[m.id];
-      else e[m.id] = MODULOS_SOLO_VER.has(m.id)
+      e[m.id] = MODULOS_SOLO_VER.has(m.id)
         ? { ver: true, crear: false, editar: false, eliminar: false }
         : { ver: true, crear: true, editar: true, eliminar: true };
     }
@@ -377,10 +376,13 @@ export function PermisosModal({
     },
   });
 
-  const activePerfiles = [
-    ...perfilesSistema.filter((p) => esAdmin || selectedIds.has(p.id)),
-    ...perfiles.filter((p) => esAdmin || selectedIds.has(p.id)),
-  ];
+  // Con Administrador basta mostrar ese rol: ya incluye todo lo demás.
+  const activePerfiles = esAdmin && perfilAdmin
+    ? [perfilAdmin]
+    : [
+        ...perfilesSistema.filter((p) => selectedIds.has(p.id)),
+        ...perfiles.filter((p) => selectedIds.has(p.id)),
+      ];
 
   const COLOR_ADICIONAL = "#9ca3af";
   const concede = (p: PerfilPermiso, m: ModuloPermiso, a: AccionPermiso) => !!p.permisos?.[m]?.[a];
@@ -751,7 +753,7 @@ export function PermisosModal({
                                         ) : (
                                           <Checkbox
                                             checked={estadoVisible[m.id][a]}
-                                            disabled={esAdmin && m.id !== "ui_forzar_desktop"}
+                                            disabled={esAdmin}
                                             title={estadoVisible[m.id][a] ? origen(m.id, a).map((p) => p.nombre).join(", ") || "Adicional" : undefined}
                                             style={estadoVisible[m.id][a] ? {
                                               backgroundColor: origen(m.id, a)[0]?.color ?? COLOR_ADICIONAL,
