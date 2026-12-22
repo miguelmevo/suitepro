@@ -25,6 +25,7 @@ import {
   MODULOS_SOLO_VER,
   ModuloPermiso,
   PermisoFila,
+  ajustarPublicacion,
 } from "@/lib/permisos";
 import { AppRole } from "@/hooks/useAuth";
 import { PerfilPermiso, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
@@ -223,7 +224,7 @@ export function PermisosModal({
       const next = { ...prev, [m]: { ...prev[m], [a]: value } };
       if (a !== "ver" && value) next[m].ver = true;
       if (a === "ver" && !value) next[m] = { ver: false, crear: false, editar: false, eliminar: false };
-      return next;
+      return ajustarPublicacion(prev, next);
     });
     activarModoUsuario();
   };
@@ -615,7 +616,7 @@ export function PermisosModal({
                           }
                           next[m.id] = row;
                         }
-                        return next;
+                        return ajustarPublicacion(prev, next);
                       });
                     };
                     return (
