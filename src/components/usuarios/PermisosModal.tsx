@@ -29,6 +29,10 @@ import {
   esAccion,
 } from "@/lib/permisos";
 import { AppRole } from "@/hooks/useAuth";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { PerfilPermiso, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import { usePerfilesAsignados } from "@/hooks/usePerfilesAsignados";
@@ -293,8 +297,6 @@ export function PermisosModal({
   const perfilAdmin = perfilesSistema.find((p) => p.app_role === "admin");
   const esAdmin = !modoAdmin && !!perfilAdmin && selectedIds.has(perfilAdmin.id);
   const esPropio = !!userId && userId === usuarioActual?.id;
-  // Un administrador no puede cambiar sus propios roles.
-  const soloLectura = !soySuperAdmin && esPropio && rolActual === "admin";
   const estadoVisible = useMemo(() => {
     if (!esAdmin) return estado;
     const e = emptyEstado();
@@ -308,8 +310,17 @@ export function PermisosModal({
   }, [esAdmin, estado]);
   // Nadie puede quitarse a sí mismo todos sus roles.
   const sinRolesPropios =
-    !soySuperAdmin && esPropio && !soloLectura && !esAdmin &&
+    !soySuperAdmin && esPropio && !esAdmin &&
+    !(rolActual === "admin" && !!atribuciones?.hay_otro_admin) &&
     MODULOS.every((m) => !Object.values(estado[m.id]).some(Boolean));
+
+  // Administrador que cambia su propio rol: al guardar vuelve a Inicio con sus nuevos roles.
+  const cambiaMiRol = !soySuperAdmin && esPropio && !!rolActual && (rolActual === "admin") !== esAdmin;
+  const [confirmar, setConfirmar] = useState<{ cerrar: boolean } | null>(null);
+  const pedirGuardar = (cerrar: boolean) => {
+    if (cambiaMiRol && rolActual === "admin") setConfirmar({ cerrar });
+    else guardar.mutate({ cerrar });
+  };
 
   const guardar = useMutation({
     mutationFn: async (_opciones: { cerrar: boolean }) => {
@@ -347,6 +358,12 @@ export function PermisosModal({
       if (rolError) throw rolError;
     },
     onSuccess: (_data, { cerrar }) => {
+      if (cambiaMiRol) {
+        // Se recarga toda la aplicación para que no quede nada con los permisos anteriores.
+        sessionStorage.setItem("roles-cambiaron", "1");
+        window.location.assign("/" + window.location.search);
+        return;
+      }
       toast({ title: "Permisos guardados" });
       queryClient.invalidateQueries({ queryKey: ["permisos-usuario", userId, congregacionId] });
       queryClient.invalidateQueries({ queryKey: ["rol-usuario-congregacion", userId, congregacionId] });
@@ -379,12 +396,10 @@ export function PermisosModal({
   const renderPerfilCard = (p: PerfilPermiso) => {
     const selected = esAdmin || selectedIds.has(p.id);
     const esPerfilAdmin = p.app_role === "admin";
-    const bloqueado = !modoAdmin && (soloLectura || (esPerfilAdmin
+    const bloqueado = !modoAdmin && (esPerfilAdmin
       ? !(selected ? atribuciones?.puede_quitar : atribuciones?.puede_dar)
-      : esAdmin));
-    const motivo = soloLectura
-      ? "No puedes cambiar tus propios roles"
-      : esPerfilAdmin
+      : esAdmin);
+    const motivo = esPerfilAdmin
         ? "No tienes permiso para cambiar el rol de Administrador"
         : "El Administrador tiene siempre todos los roles";
     return (
@@ -583,7 +598,7 @@ export function PermisosModal({
                 <div className="flex flex-wrap items-center gap-1.5 mb-3">
                   <Button
                     type="button"
-                    disabled={soloLectura || esAdmin}
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -598,7 +613,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
-                    disabled={soloLectura || esAdmin}
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -617,7 +632,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
-                    disabled={soloLectura || esAdmin}
+                    disabled={esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -713,7 +728,7 @@ export function PermisosModal({
                                     <Checkbox
                                       checked={getGroupState(a.id)}
                                       onCheckedChange={(v) => toggleGroup(a.id, v === true)}
-                                      disabled={soloLectura || esAdmin}
+                                      disabled={esAdmin}
                                       className="h-3 w-3"
                                     />
                                   </div>
@@ -736,7 +751,7 @@ export function PermisosModal({
                                         ) : (
                                           <Checkbox
                                             checked={estadoVisible[m.id][a]}
-                                            disabled={soloLectura || (esAdmin && m.id !== "ui_forzar_desktop")}
+                                            disabled={esAdmin && m.id !== "ui_forzar_desktop"}
                                             title={estadoVisible[m.id][a] ? origen(m.id, a).map((p) => p.nombre).join(", ") || "Adicional" : undefined}
                                             style={estadoVisible[m.id][a] ? {
                                               backgroundColor: origen(m.id, a)[0]?.color ?? COLOR_ADICIONAL,
@@ -763,11 +778,6 @@ export function PermisosModal({
           </TabsContent>
         </Tabs>
 
-        {soloLectura && listo && (
-          <p className="px-5 pt-2 text-xs text-muted-foreground shrink-0">
-            No puedes cambiar tus propios roles de Administrador.
-          </p>
-        )}
         {sinRolesPropios && listo && (
           <p className="px-5 pt-2 text-xs text-destructive shrink-0">No puedes quitarte todos tus roles.</p>
         )}
@@ -799,15 +809,15 @@ export function PermisosModal({
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => guardar.mutate({ cerrar: false })}
-                disabled={guardar.isPending || !listo || sinRolesPropios || soloLectura}
+                onClick={() => pedirGuardar(false)}
+                disabled={guardar.isPending || !listo || sinRolesPropios}
               >
                 Aplicar
               </Button>
               <Button
                 size="sm"
-                onClick={() => guardar.mutate({ cerrar: true })}
-                disabled={guardar.isPending || !listo || sinRolesPropios || soloLectura}
+                onClick={() => pedirGuardar(true)}
+                disabled={guardar.isPending || !listo || sinRolesPropios}
               >
                 {guardar.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
                 OK
@@ -817,6 +827,22 @@ export function PermisosModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={!!confirmar} onOpenChange={(o) => { if (!o) setConfirmar(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Vas a perder el rol de Administrador</AlertDialogTitle>
+          <AlertDialogDescription>
+            Se aplicarán tus nuevos roles y volverás a la pantalla de inicio. Para recuperarlo,
+            otro administrador tendrá que dártelo.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={() => confirmar && guardar.mutate(confirmar)}>Continuar</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     {congregacionId && (
       <UsuariosDePerfilDialog

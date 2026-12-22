@@ -105,15 +105,11 @@ serve(async (req: Request): Promise<Response> => {
 
     // Eliminar a un administrador quita su rol: mismas reglas que en la base de datos.
     if (targetMembership.rol === "admin") {
-      const { data: esAnciano } = await serviceClient.rpc("es_anciano_con_acceso", {
-        _user_id: callerId,
-        _congregacion_id: congregacionId,
-      });
       const { data: hayOtro } = await serviceClient.rpc("hay_otro_admin", {
         _congregacion_id: congregacionId,
         _user_id: userId,
       });
-      const motivo = !isSuper && !esAnciano ? "solo_anciano" : targetMembership.activo && !hayOtro ? "sole_admin" : null;
+      const motivo = targetMembership.activo && !hayOtro ? "sole_admin" : null;
       if (motivo) {
         return new Response(JSON.stringify({ error: motivo }), {
           status: 400,

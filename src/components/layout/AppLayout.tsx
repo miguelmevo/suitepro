@@ -14,7 +14,7 @@ import { ConsentimientoDialog } from "@/components/legal/ConsentimientoDialog";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
 import { Copy, Check, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface AppLayoutProps {
@@ -32,6 +32,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   const mobileScrollRef = useRef<HTMLElement>(null);
   const desktopScrollRef = useRef<HTMLDivElement>(null);
   
+  useEffect(() => {
+    if (!sessionStorage.getItem("roles-cambiaron")) return;
+    sessionStorage.removeItem("roles-cambiaron");
+    toast.success("Tus roles cambiaron");
+  }, []);
+
   const nombreCongregacionValue = getConfigValue("nombre_congregacion");
   const nombreCongregacion = nombreCongregacionValue && typeof nombreCongregacionValue === 'object' && nombreCongregacionValue.nombre 
     ? nombreCongregacionValue.nombre 
