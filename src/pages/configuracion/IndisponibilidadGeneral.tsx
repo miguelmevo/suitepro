@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarOff, Search, Loader2, Trash2, Filter, Plus, X, CalendarIcon, Pencil } from "lucide-react";
+import { CalendarOff, Search, Loader2, Trash2, Filter, Plus, CalendarIcon, Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,13 +14,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
-  TableCell,
-  SortableTableHead,
-  TableHead,
+  TableCell, TableHead,
   TableHeader,
-  TableRow,
+  TableRow
 } from "@/components/ui/table";
-import { useTableSort } from "@/hooks/useTableSort";
 import {
   Select,
   SelectContent,

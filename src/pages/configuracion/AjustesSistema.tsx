@@ -2,7 +2,7 @@ import { HorariosReunion } from "@/components/configuracion/HorariosReunion";
 import { armarDiasReunion, filasDeHorario, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Settings, Save, Info, Globe, Calendar, Plus, Pencil, Trash2, X, Check, Building, Palette, Users, Link2, FileText } from "lucide-react";
+import { Settings, Save, Info, Globe, Calendar, Plus, Pencil, Trash2, Building, Palette, Users, Link2, FileText } from "lucide-react";
 import { format, parseISO, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

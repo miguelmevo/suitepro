@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCongregacionId } from "@/contexts/CongregacionContext";
 import { useConfiguracionSistema } from "@/hooks/useConfiguracionSistema";
-import { format, parseISO, startOfMonth, endOfMonth, subMonths, addMonths, differenceInCalendarMonths, eachDayOfInterval } from "date-fns";
+import { format, parseISO, startOfMonth, endOfMonth, addMonths, differenceInCalendarMonths, eachDayOfInterval } from "date-fns";
 import { es } from "date-fns/locale";
 import { ArrowUp, ArrowDown, ArrowUpDown, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";

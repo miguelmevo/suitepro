@@ -1,12 +1,10 @@
 import { motivosDeMensaje } from "@/lib/motivosMensaje";
 import { forwardRef, Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { format, parseISO } from "date-fns";
-import { es } from "date-fns/locale";
-import { HorarioSalida, ProgramaConDetalles, PuntoEncuentro, Territorio, etiquetaPuntoPorModalidad, esIndividualSinDetalle, CAPITAN_POR_GRUPO, ETIQUETA_INDIVIDUAL_SIN_DETALLE } from "@/types/programa-predicacion";
+import { HorarioSalida, ProgramaConDetalles, PuntoEncuentro, Territorio } from "@/types/programa-predicacion";
 import { Participante } from "@/types/grupos-servicio";
 import { GrupoPredicacion } from "@/hooks/useGruposPredicacion";
 import { TerritorioLinkPrint } from "./TerritorioLink";
-import { ColorTheme, getColorTheme } from "@/lib/congregation-colors";
+import { getColorTheme } from "@/lib/congregation-colors";
 import { generarFilasPrograma, salidasConSeparador, type EntradaFormateada, type FilaPrograma } from "@/lib/programaPredicacionFilas";
 
 interface DiaEspecial {

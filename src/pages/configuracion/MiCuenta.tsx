@@ -45,7 +45,7 @@ const profileSchema = z.object({
   }).optional(),
 });
 
-import { passwordSchema as basePasswordSchema, validatePasswordNotObvious } from "@/lib/validations";
+import { passwordSchema as basePasswordSchema } from "@/lib/validations";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "La contraseña actual es requerida"),

@@ -24,7 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ACCIONES, ACCIONES as _, MODULOS, MODULOS_SOLO_VER, ModuloPermiso, AccionPermiso, ajustarPublicacion, esAccion } from "@/lib/permisos";
+import { ACCIONES, MODULOS, MODULOS_SOLO_VER, ModuloPermiso, AccionPermiso, ajustarPublicacion, esAccion } from "@/lib/permisos";
 import { PerfilPermiso, PerfilPermisoInput, usePerfilesPermisos } from "@/hooks/usePerfilesPermisos";
 
 type Estado = Record<ModuloPermiso, Record<AccionPermiso, boolean>>;
