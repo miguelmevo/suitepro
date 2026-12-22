@@ -100,7 +100,6 @@ const ROLE_COLORS: Record<AppRole, string> = {
 };
 
 const MENSAJES_ELIMINAR: Record<string, string> = {
-  solo_anciano: "Solo un anciano con acceso a Usuarios puede eliminar a un administrador.",
   sole_admin: "Primero asigna el rol de Administrador a otro usuario para poder eliminar este.",
 };
 
