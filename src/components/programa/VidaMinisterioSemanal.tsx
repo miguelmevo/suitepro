@@ -1,6 +1,6 @@
 import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState } from "react";
-import { format, startOfWeek, endOfWeek, parseISO, addWeeks, addDays } from "date-fns";
+import { format, startOfWeek, endOfWeek, addWeeks } from "date-fns";
 import { es } from "date-fns/locale";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";

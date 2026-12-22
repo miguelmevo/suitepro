@@ -23,13 +23,11 @@ import {
   UserX,
   Crown,
   Volume2,
-  Video,
-  Monitor,
-  Mic,
+  Video, Mic,
   DoorOpen,
   Armchair,
   Layout,
-  Wifi,
+  Wifi
 } from "lucide-react";
 import type { Participante } from "@/hooks/useParticipantes";
 import { CARGOS_COMITE } from "@/lib/cargosComite";

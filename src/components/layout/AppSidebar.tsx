@@ -14,9 +14,7 @@ import {
   ChevronDown,
   LogOut,
   CalendarDays,
-  PanelLeftClose,
-  PanelLeft,
-  Home,
+  PanelLeftClose, Home,
   FileText,
   Building2,
   Radio,
@@ -28,7 +26,7 @@ import {
   ShoppingCart,
   ClipboardList,
   Moon,
-  Sun,
+  Sun
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { NavLink } from "@/components/NavLink";

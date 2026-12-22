@@ -1,5 +1,5 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import type { VymCategoria, UltimaEntry, UltimasPorParticipante } from "./vida-ministerio-historial";
+import type { VymCategoria, UltimaEntry } from "./vida-ministerio-historial";
 import { CATEGORIAS_ORDEN, CATEGORIA_LABEL_CORTO } from "./vida-ministerio-historial";
 
 /**

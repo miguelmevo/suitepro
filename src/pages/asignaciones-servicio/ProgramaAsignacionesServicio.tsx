@@ -3,13 +3,12 @@ import { useMemo, useState, useRef, useEffect, Fragment } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { format, addMonths, subMonths, addDays, parseISO, startOfMonth, endOfMonth } from "date-fns";
+import { format, addMonths, subMonths, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import { es } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Wand2, Sparkles, Printer, Trash2, Loader2, CalendarOff, X, BarChart3, ChevronDown, Eye, Lock, Download, CloudUpload, CloudOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Wand2, Sparkles, Printer, Trash2, Loader2, CalendarOff, X, Eye, Lock, Download, CloudUpload, CloudOff } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useProgramaBloqueado } from "@/hooks/useProgramaBloqueado";
 import { useDiasEspeciales } from "@/hooks/useDiasEspeciales";
@@ -21,16 +20,6 @@ import { generarPdfAsignacionesServicio } from "@/lib/pdfAsignacionesServicio";
 import { PdfVistaPreviaDialog } from "@/components/programa/PdfVistaPreviaDialog";
 import { descargarBlob, nombreArchivoPdf } from "@/lib/pdfDesdeElemento";
 import { useIsMobile } from "@/hooks/use-mobile";
-
-/**
- * Cómo se genera el PDF de Asignaciones de Servicio (el que se descarga y el que se publica en
- * Programas del Mes):
- *  - true  → PDF DIBUJADO con texto y líneas reales (src/lib/pdfAsignacionesServicio.ts).
- *  - false → método anterior: captura de la hoja en pantalla (html2canvas) pegada como
- *            imagen. Quedó guardado en la etiqueta git "pdf-asig-captura-v1".
- * Para volver al método anterior basta con poner false. Ver docs/pdf-asignaciones-servicio.md
- */
-const PDF_ASIG_VECTORIAL = true;
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,6 +66,16 @@ import { MensajeAdicionalPopover, COLORES_BASE } from "@/components/asignaciones
 import { EstadisticasParticipacion } from "@/components/asignaciones-servicio/EstadisticasParticipacion";
 import { CierreProgramaModal } from "@/components/programa/CierreProgramaModal";
 import { getColorTheme } from "@/lib/congregation-colors";
+
+/**
+ * Cómo se genera el PDF de Asignaciones de Servicio (el que se descarga y el que se publica en
+ * Programas del Mes):
+ *  - true  → PDF DIBUJADO con texto y líneas reales (src/lib/pdfAsignacionesServicio.ts).
+ *  - false → método anterior: captura de la hoja en pantalla (html2canvas) pegada como
+ *            imagen. Quedó guardado en la etiqueta git "pdf-asig-captura-v1".
+ * Para volver al método anterior basta con poner false. Ver docs/pdf-asignaciones-servicio.md
+ */
+const PDF_ASIG_VECTORIAL = true;
 
 /** Input controlado para el texto libre de aseo/hospitalidad. Mantiene estado local y
  *  confirma el cambio al perder el foco o al presionar Enter, para no guardar en cada tecla. */

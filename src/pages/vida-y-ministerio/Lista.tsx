@@ -34,6 +34,8 @@ import { generarPdfVidaMinisterio } from "@/lib/pdfVidaMinisterio";
 import { PdfVistaPreviaDialog } from "@/components/programa/PdfVistaPreviaDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { descargarBlob, nombreArchivoPdf } from "@/lib/pdfDesdeElemento";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 /**
  * Cómo se genera el PDF de Vida y Ministerio (el que se descarga y el que se publica en
@@ -45,8 +47,6 @@ import { descargarBlob, nombreArchivoPdf } from "@/lib/pdfDesdeElemento";
  * Para volver al método anterior basta con poner false. Ver docs/pdf-vida-ministerio.md
  */
 const PDF_VYM_VECTORIAL = true;
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

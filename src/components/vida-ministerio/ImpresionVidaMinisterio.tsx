@@ -1,6 +1,6 @@
 import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { forwardRef } from "react";
-import { format, parseISO, addDays } from "date-fns";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import type { ProgramaVidaMinisterio } from "@/types/vida-ministerio";
 import type { Participante } from "@/types/grupos-servicio";

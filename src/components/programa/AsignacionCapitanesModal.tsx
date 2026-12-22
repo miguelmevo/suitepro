@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAsignacionCapitanes, AsignacionFija } from "@/hooks/useAsignacionCapitanes";
+import { useAsignacionCapitanes } from "@/hooks/useAsignacionCapitanes";
 import { HorarioSalida, ProgramaConDetalles, textoHora } from "@/types/programa-predicacion";
 import { useToast } from "@/hooks/use-toast";
 import { DisponibilidadCapitanesTab } from "./DisponibilidadCapitanesTab";

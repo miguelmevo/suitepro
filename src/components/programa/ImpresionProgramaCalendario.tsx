@@ -1,6 +1,6 @@
 import { horarioEnFecha } from "@/lib/horario-reunion";
 import React, { forwardRef, useMemo } from "react";
-import { format, parseISO, startOfMonth, endOfMonth, getDay, eachDayOfInterval, startOfWeek, endOfWeek } from "date-fns";
+import { format, parseISO, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek } from "date-fns";
 import { es } from "date-fns/locale";
 import { HorarioSalida, ProgramaConDetalles, PuntoEncuentro, Territorio, textoHora, territoriosDeAsignacion } from "@/types/programa-predicacion";
 import { Participante } from "@/types/grupos-servicio";

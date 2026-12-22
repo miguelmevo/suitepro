@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Hook para detectar cambios sin guardar y avisar al usuario antes de salir.

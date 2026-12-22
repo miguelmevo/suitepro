@@ -1,6 +1,5 @@
 import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
-import { useState } from "react";
-import { format, startOfMonth, endOfMonth, addMonths, parseISO, addDays } from "date-fns";
+import { format, startOfMonth, endOfMonth, addMonths, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { User } from "lucide-react";

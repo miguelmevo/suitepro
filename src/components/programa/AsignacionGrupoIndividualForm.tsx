@@ -4,7 +4,7 @@ import { useFormatoImpresion } from "@/hooks/useFormatoImpresion";
 import { useConfiguracionSistema } from "@/hooks/useConfiguracionSistema";
 import { useGruposPredicacionFicticios } from "@/hooks/useGruposPredicacionFicticios";
 import { Button } from "@/components/ui/button";
-import { Check, X, ChevronsUpDown, Ban } from "lucide-react";
+import { Check, X, ChevronsUpDown } from "lucide-react";
 import { Territorio, AsignacionGrupo } from "@/types/programa-predicacion";
 import { GrupoPredicacion } from "@/hooks/useGruposPredicacion";
 import { PuntoEncuentro } from "@/types/programa-predicacion";

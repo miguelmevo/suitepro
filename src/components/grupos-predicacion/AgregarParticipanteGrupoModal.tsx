@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, UserPlus, AlertTriangle } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Participante } from "@/hooks/useParticipantes";
 import type { GrupoPredicacion } from "@/hooks/useGruposPredicacion";

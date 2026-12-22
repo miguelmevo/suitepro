@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, Plus, Pencil, Trash2, EyeOff, Copy, Check, Users, Palette, Star } from "lucide-react";
+import { Building2, Plus, Pencil, Trash2, EyeOff, Copy, Check, Users, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import { useQueryClient } from "@tanstack/react-query";

@@ -2,7 +2,7 @@ import { useState, useMemo, useRef } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useReactToPrint } from "react-to-print";
-import { Loader2, MapPin, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, RotateCcw, Trash2, X, Plus, Send, CalendarIcon, Check, ChevronsUpDown, Download, Lock, Unlock, Printer, Eye } from "lucide-react";
+import { Loader2, MapPin, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, RotateCcw, Trash2, X, Send, CalendarIcon, Check, ChevronsUpDown, Download, Lock, Unlock, Printer, Eye } from "lucide-react";
 import { useCongregacion } from "@/contexts/CongregacionContext";
 import { ImpresionRegistroTerritorios } from "@/components/territorios/ImpresionRegistroTerritorios";
 import { Label } from "@/components/ui/label";
@@ -42,8 +42,7 @@ import {
 } from "@/components/ui/table";
 import {
   Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
+  CollapsibleContent
 } from "@/components/ui/collapsible";
 
 // Helper: group manzanas by date and format as "A - B 20/02 | C - F 27/02"

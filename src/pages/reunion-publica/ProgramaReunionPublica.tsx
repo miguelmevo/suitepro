@@ -1,7 +1,7 @@
 import { reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
-import { format, startOfMonth, endOfMonth, eachWeekOfInterval, getDay, addDays, addMonths, parseISO } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachWeekOfInterval, addMonths, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ChevronLeft, ChevronRight, Loader2, Printer, Upload, Lock, Eye, Eraser, CalendarOff, Wand2, Download, CloudUpload, CloudOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Printer, Lock, Eye, Eraser, CalendarOff, Wand2, Download, CloudUpload, CloudOff } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -43,16 +43,6 @@ import { generarPdfReunionPublica } from "@/lib/pdfReunionPublica";
 import { PdfVistaPreviaDialog } from "@/components/programa/PdfVistaPreviaDialog";
 import { descargarBlob, nombreArchivoPdf } from "@/lib/pdfDesdeElemento";
 import { useIsMobile } from "@/hooks/use-mobile";
-
-/**
- * Cómo se genera el PDF de Reunión Pública (el que se descarga y el que se publica en
- * Programas del Mes):
- *  - true  → PDF DIBUJADO con texto y líneas reales (src/lib/pdfReunionPublica.ts).
- *  - false → método anterior: captura de la hoja en pantalla (html2canvas) pegada como
- *            imagen. Quedó guardado en la etiqueta git "pdf-rp-captura-v1".
- * Para volver al método anterior basta con poner false. Ver docs/pdf-reunion-publica.md
- */
-const PDF_RP_VECTORIAL = true;
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -65,6 +55,16 @@ import { useMensajesAdicionales } from "@/hooks/useMensajesAdicionales";
 import { MensajeAdicionalPopover, COLORES_BASE } from "@/components/asignaciones-servicio/MensajeAdicionalPopover";
 import { useIaUsoMensual, useInvalidarIaUsoMensual } from "@/hooks/useIaUsoMensual";
 import { getColorTheme } from "@/lib/congregation-colors";
+
+/**
+ * Cómo se genera el PDF de Reunión Pública (el que se descarga y el que se publica en
+ * Programas del Mes):
+ *  - true  → PDF DIBUJADO con texto y líneas reales (src/lib/pdfReunionPublica.ts).
+ *  - false → método anterior: captura de la hoja en pantalla (html2canvas) pegada como
+ *            imagen. Quedó guardado en la etiqueta git "pdf-rp-captura-v1".
+ * Para volver al método anterior basta con poner false. Ver docs/pdf-reunion-publica.md
+ */
+const PDF_RP_VECTORIAL = true;
 
 /** Blanco y gris claro necesitan texto oscuro en vez de blanco para seguir siendo legibles. */
 function textoContraste(bg: string): string {

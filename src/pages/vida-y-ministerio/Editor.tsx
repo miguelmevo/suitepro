@@ -6,9 +6,7 @@ import { format, parseISO, addDays, startOfMonth, endOfMonth } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import {
-  ArrowLeft,
-  Save,
-  Loader2,
+  ArrowLeft, Loader2,
   ChevronLeft,
   ChevronRight,
   Gem,
@@ -17,7 +15,7 @@ import {
   Eye,
   CheckCircle2,
   LayoutList,
-  Lock,
+  Lock
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
