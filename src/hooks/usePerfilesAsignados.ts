@@ -15,7 +15,7 @@ export function usePerfilesAsignados(userId: string | null, congregacionId: stri
   const queryClient = useQueryClient();
   const queryKey = ["perfiles-asignados", userId, congregacionId];
 
-  const { data: perfilesAsignados = [], isLoading } = useQuery({
+  const { data: perfilesAsignados = [], isLoading, isFetching } = useQuery({
     queryKey,
     enabled: !!userId && !!congregacionId,
     queryFn: async (): Promise<PerfilAsignado[]> => {
@@ -62,7 +62,7 @@ export function usePerfilesAsignados(userId: string | null, congregacionId: stri
     },
   });
 
-  return { perfilesAsignados, isLoading, guardar };
+  return { perfilesAsignados, isLoading, isFetching, guardar };
 }
 
 /** Todos los perfiles asignados en una congregación (para la lista de usuarios) */

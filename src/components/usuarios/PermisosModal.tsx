@@ -90,13 +90,16 @@ export function PermisosModal({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { perfilesSistema, perfiles, crear: crearPerfil, isLoading: loadingPerfiles } = usePerfilesPermisos(congregacionId);
-  const { perfilesAsignados, guardar: guardarPerfilesAsignados } = usePerfilesAsignados(userId, congregacionId);
+  const { perfilesAsignados, isFetching: cargandoAsignados, guardar: guardarPerfilesAsignados } = usePerfilesAsignados(userId, congregacionId);
 
   const [estado, setEstado] = useState<Estado>(() => emptyEstado());
   const [rolPrincipal, setRolPrincipal] = useState<AppRole>("user");
   // IDs unificados: puede ser un perfil de sistema o uno personalizado
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState("roles");
+  // La ventana se rellena UNA sola vez al abrirse: después manda lo que marque el usuario
+  // (así se puede dejar sin ningún perfil y "Aplicar" no reinicia la pantalla).
+  const [listo, setListo] = useState(false);
   const [showSavePerfil, setShowSavePerfil] = useState(false);
   const [nombreNuevoPerfil, setNombreNuevoPerfil] = useState("");
   const [savingPerfil, setSavingPerfil] = useState(false);
@@ -111,7 +114,7 @@ export function PermisosModal({
   // nadie, así que se ocultan la selección, "Roles activos" y Guardar.
   const modoAdmin = !userId;
 
-  const { data: rolActual } = useQuery({
+  const { data: rolActual, isFetching: cargandoRol } = useQuery({
     queryKey: ["rol-usuario-congregacion", userId, congregacionId],
     enabled: open && !!userId && !!congregacionId,
     queryFn: async (): Promise<AppRole> => {
@@ -126,7 +129,7 @@ export function PermisosModal({
     },
   });
 
-  const { data: filas, isLoading } = useQuery({
+  const { data: filas, isLoading, isFetching: cargandoFilas } = useQuery({
     queryKey: ["permisos-usuario", userId, congregacionId],
     enabled: open && !!userId && !!congregacionId,
     queryFn: async (): Promise<PermisoFila[]> => {
@@ -140,11 +143,19 @@ export function PermisosModal({
     },
   });
 
-  // Carga permisos y resetea estado al abrir el modal
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setListo(false);
+      setActiveTab("roles");
+      setShowSavePerfil(false);
+      setNombreNuevoPerfil("");
+      return;
+    }
+    if (listo || !userId || !filas || !rolActual || loadingPerfiles) return;
+    if (cargandoFilas || cargandoRol || cargandoAsignados) return;
+
     const e = emptyEstado();
-    for (const f of filas ?? []) {
+    for (const f of filas) {
       if (e[f.modulo as ModuloPermiso]) {
         e[f.modulo as ModuloPermiso] = {
           ver: f.puede_ver,
@@ -155,30 +166,14 @@ export function PermisosModal({
       }
     }
     setEstado(e);
-    setRolPrincipal((rolActual ?? "user") as AppRole);
-    setSelectedIds(new Set()); // se completa en el efecto de abajo
-    setActiveTab("roles");
-    setShowSavePerfil(false);
-    setNombreNuevoPerfil("");
-  }, [open, filas, rolActual]);
-
-  // Pre-selecciona los perfiles asignados desde la BD (o el rol principal como fallback)
-  useEffect(() => {
-    if (!open || perfilesSistema.length === 0) return;
-    setSelectedIds((prev) => {
-      if (prev.size > 0) return prev; // no sobreescribir cambios manuales
-      // Si tiene perfiles asignados en BD, usarlos
-      if (perfilesAsignados.length > 0) {
-        return new Set(perfilesAsignados.map((p) => p.perfil_id));
-      }
-      // Fallback: pre-seleccionar por rol principal
-      if (rolActual) {
-        const match = perfilesSistema.find((p) => p.app_role === rolActual);
-        return match ? new Set([match.id]) : prev;
-      }
-      return prev;
-    });
-  }, [open, perfilesSistema, perfilesAsignados, rolActual]);
+    setRolPrincipal(rolActual);
+    // Perfiles asignados; si no tiene ninguno guardado, el que corresponde a su rol principal.
+    const delRol = perfilesSistema.find((p) => p.app_role === rolActual);
+    setSelectedIds(new Set(
+      perfilesAsignados.length > 0 ? perfilesAsignados.map((p) => p.perfil_id) : delRol ? [delRol.id] : [],
+    ));
+    setListo(true);
+  }, [open, listo, userId, filas, rolActual, loadingPerfiles, cargandoFilas, cargandoRol, cargandoAsignados, perfilesAsignados, perfilesSistema]);
 
   const derivarRolDesdeSeleccion = (ids: Set<string>): AppRole => {
     // Busca el perfil de sistema de mayor prioridad en la selección
@@ -261,7 +256,7 @@ export function PermisosModal({
   };
 
   const guardar = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_opciones: { cerrar: boolean }) => {
       if (!userId || !congregacionId) throw new Error("Datos incompletos");
 
       const { error: rolError } = await supabase
@@ -294,13 +289,13 @@ export function PermisosModal({
       // Guardar perfiles asignados
       await guardarPerfilesAsignados.mutateAsync(Array.from(selectedIds));
     },
-    onSuccess: () => {
+    onSuccess: (_data, { cerrar }) => {
       toast({ title: "Permisos guardados" });
       queryClient.invalidateQueries({ queryKey: ["permisos-usuario", userId, congregacionId] });
       queryClient.invalidateQueries({ queryKey: ["rol-usuario-congregacion", userId, congregacionId] });
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       queryClient.invalidateQueries({ queryKey: ["mis-permisos"] });
-      onOpenChange(false);
+      if (cerrar) onOpenChange(false);
     },
     onError: (e: Error) => {
       toast({ title: "Error al guardar", description: e.message, variant: "destructive" });
@@ -438,6 +433,22 @@ export function PermisosModal({
           </TabsList>
           )}
 
+          {/* Roles activos: fijos arriba para verlos sin hacer scroll. */}
+          {!modoAdmin && listo && (
+            <div className="shrink-0 border-b bg-muted/20 px-5 py-2 flex flex-wrap items-center gap-1.5 max-h-20 overflow-y-auto">
+              <span className="text-[10px] font-medium text-muted-foreground">Roles activos:</span>
+              {activePerfiles.length === 0 ? (
+                <span className="text-[10px] text-muted-foreground italic">Sin roles asignados</span>
+              ) : (
+                activePerfiles.map((p) => (
+                  <Badge key={p.id} style={{ background: p.color ?? undefined }} className="text-[10px] py-0 px-2 text-white">
+                    {p.nombre}
+                  </Badge>
+                ))
+              )}
+            </div>
+          )}
+
           {/* TAB: Roles */}
           <TabsContent value="roles" className="flex-1 overflow-y-auto px-5 py-4 mt-0 space-y-4">
             {/* Roles predefinidos del sistema */}
@@ -473,26 +484,6 @@ export function PermisosModal({
                 </button>
               </div>
             </div>
-
-            {/* Resumen de selección: no aplica en modo admin, no hay a quién asignarle nada. */}
-            {!modoAdmin && activePerfiles.length > 0 && (
-              <div className="border rounded-lg px-3 py-2.5 bg-muted/20">
-                <p className="text-[10px] font-medium text-muted-foreground mb-1.5">
-                  Roles activos de este usuario
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {activePerfiles.map((p) => (
-                    <Badge
-                      key={p.id}
-                      style={{ background: p.color ?? undefined }}
-                      className="text-[10px] py-0 px-2 text-white"
-                    >
-                      {p.nombre}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
           </TabsContent>
 
           {/* TAB: Permisos granulares */}
@@ -702,12 +693,20 @@ export function PermisosModal({
                 Cancelar
               </Button>
               <Button
+                variant="secondary"
                 size="sm"
-                onClick={() => guardar.mutate()}
-                disabled={guardar.isPending || isLoading}
+                onClick={() => guardar.mutate({ cerrar: false })}
+                disabled={guardar.isPending || !listo}
+              >
+                Aplicar
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => guardar.mutate({ cerrar: true })}
+                disabled={guardar.isPending || !listo}
               >
                 {guardar.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-                Guardar
+                OK
               </Button>
             </>
           )}
