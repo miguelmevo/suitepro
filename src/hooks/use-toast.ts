@@ -156,8 +156,8 @@ function toast({ ...props }: Toast) {
     },
   });
 
-  // Auto-dismiss after 1 second
-  setTimeout(dismiss, 1000);
+  // Se cierra solo a 1 segundo, salvo que el aviso pida otra duración.
+  setTimeout(dismiss, props.duration ?? 1000);
 
   return {
     id: id,

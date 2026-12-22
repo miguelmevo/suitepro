@@ -221,6 +221,7 @@ export function PermisosModal({
         title: "No se puede quitar",
         description: "Primero asigna el rol de Administrador a otro usuario para poder quitar este.",
         variant: "destructive",
+        duration: 3000,
       });
       return;
     }
@@ -282,7 +283,7 @@ export function PermisosModal({
         if (s.ver || s.crear || s.editar || s.eliminar) permisos[m.id] = s;
       }
       await crearPerfil.mutateAsync({ nombre: nombreNuevoPerfil.trim(), descripcion: null, icono: "users", permisos });
-      toast({ title: "Perfil guardado", duration: 1500 });
+      toast({ title: "Perfil guardado" });
       setShowSavePerfil(false);
       setNombreNuevoPerfil("");
     } catch (e: any) {
