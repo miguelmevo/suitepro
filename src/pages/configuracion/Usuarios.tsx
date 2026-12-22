@@ -99,6 +99,16 @@ const ROLE_COLORS: Record<AppRole, string> = {
   saservicio: "bg-teal-600 text-white",
 };
 
+const MENSAJES_ELIMINAR: Record<string, string> = {
+  solo_anciano: "Solo un anciano con acceso a Usuarios puede eliminar a un administrador.",
+  sole_admin: "Primero asigna el rol de Administrador a otro usuario para poder eliminar este.",
+};
+
+async function mensajeEliminar(error: any): Promise<string> {
+  const cuerpo = await error?.context?.json?.().catch(() => null);
+  return MENSAJES_ELIMINAR[cuerpo?.error] ?? cuerpo?.error ?? error.message;
+}
+
 export default function Usuarios() {
   const { isAdmin, isSuperAdmin, user: currentUser, roles } = useAuthContext();
   const { congregacionActual } = useCongregacion();
@@ -425,7 +435,7 @@ export default function Usuarios() {
         body: { userId, congregacionId },
       });
       
-      if (error) throw error;
+      if (error) throw new Error(await mensajeEliminar(error));
       if ((data as any)?.error) throw new Error((data as any).error);
     },
     onSuccess: () => {
@@ -491,7 +501,7 @@ export default function Usuarios() {
         body: { userId, congregacionId },
       });
       
-      if (error) throw error;
+      if (error) throw new Error(await mensajeEliminar(error));
       if ((data as any)?.error) throw new Error((data as any).error);
       
       return data;
@@ -560,7 +570,7 @@ export default function Usuarios() {
       const { data, error } = await supabase.functions.invoke("delete-orphan-user", {
         body: payload,
       });
-      if (error) throw error;
+      if (error) throw new Error(await mensajeEliminar(error));
       if ((data as any)?.error) throw new Error((data as any).error);
     },
     onSuccess: () => {
@@ -585,7 +595,7 @@ export default function Usuarios() {
       const { data, error } = await supabase.functions.invoke("reset-user-password", {
         body: { userId, congregacionId },
       });
-      if (error) throw error;
+      if (error) throw new Error(await mensajeEliminar(error));
       if ((data as any)?.error) throw new Error((data as any).error);
       return data;
     },

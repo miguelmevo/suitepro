@@ -91,7 +91,7 @@ serve(async (req: Request): Promise<Response> => {
     // Verificar que el usuario target pertenezca a esa congregación
     const { data: targetMembership } = await serviceClient
       .from("usuarios_congregacion")
-      .select("id")
+      .select("id, rol, activo")
       .eq("user_id", userId)
       .eq("congregacion_id", congregacionId)
       .single();
@@ -101,6 +101,25 @@ serve(async (req: Request): Promise<Response> => {
         status: 404,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
+    }
+
+    // Eliminar a un administrador quita su rol: mismas reglas que en la base de datos.
+    if (targetMembership.rol === "admin") {
+      const { data: esAnciano } = await serviceClient.rpc("es_anciano_con_acceso", {
+        _user_id: callerId,
+        _congregacion_id: congregacionId,
+      });
+      const { data: hayOtro } = await serviceClient.rpc("hay_otro_admin", {
+        _congregacion_id: congregacionId,
+        _user_id: userId,
+      });
+      const motivo = !isSuper && !esAnciano ? "solo_anciano" : targetMembership.activo && !hayOtro ? "sole_admin" : null;
+      if (motivo) {
+        return new Response(JSON.stringify({ error: motivo }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
     }
 
     console.log(`[delete-user-complete] Caller ${callerId} deleting user ${userId} from congregation ${congregacionId}`);
