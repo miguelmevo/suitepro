@@ -299,7 +299,7 @@ export default function ProgramaMensual() {
               </TooltipTrigger>
               <TooltipContent>Descargar PDF</TooltipContent>
             </Tooltip>
-            {(puedeCrear || puedePublicarPredicacion) && !estaCerrado && !bloqueadoPorDia20 && (
+            {puedePublicarPredicacion && !estaCerrado && !bloqueadoPorDia20 && (
               <PublicarProgramaModal
                 tipoProgramaId="predicacion"
                 tipoProgramaNombre="Programa de Predicación"

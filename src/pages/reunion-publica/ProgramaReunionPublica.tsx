@@ -843,7 +843,7 @@ export default function ProgramaReunionPublica() {
               </TooltipTrigger>
               <TooltipContent>Descargar PDF</TooltipContent>
             </Tooltip>
-            {!bloqueadoParaPublicar && (puedeCrear || puedePublicarRP) && mostrarPublicar && (
+            {!bloqueadoParaPublicar && puedePublicarRP && mostrarPublicar && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -868,7 +868,7 @@ export default function ProgramaReunionPublica() {
               </Tooltip>
             )}
             <ConfirmarPublicacionDialog open={confirmarPublicar} onOpenChange={setConfirmarPublicar} onConfirm={handlePublicar} />
-            {!bloqueadoParaPublicar && (puedeCrear || puedePublicarRP) && mostrarDespublicar && (
+            {!bloqueadoParaPublicar && puedePublicarRP && mostrarDespublicar && (
               <AlertDialog>
                 <Tooltip>
                   <TooltipTrigger asChild>
