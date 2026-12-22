@@ -282,3 +282,23 @@ export function buildPresetRows(presetId: string): PermisoFila[] {
   return rows;
 }
 
+/** Permiso "Publicar/despublicar" → programa que hay que poder ver para usarlo. */
+const PROGRAMA_DE_PUBLICACION: Partial<Record<ModuloPermiso, ModuloPermiso>> = {
+  publicacion_predicacion: "predicacion_programa",
+  publicacion_reunion_publica: "reunion_publica_programa",
+  publicacion_vym: "vym_programa",
+  publicacion_asignaciones_servicio: "asignaciones_servicio",
+};
+
+/**
+ * Mantiene coherentes publicar y ver: al marcar "Publicar" se marca "Ver" del programa,
+ * y al quitar "Ver" del programa se quita "Publicar".
+ */
+export function ajustarPublicacion<T extends Record<ModuloPermiso, Record<AccionPermiso, boolean>>>(antes: T, despues: T): T {
+  const out = { ...despues };
+  for (const [pub, programa] of Object.entries(PROGRAMA_DE_PUBLICACION) as [ModuloPermiso, ModuloPermiso][]) {
+    if (out[pub].ver && !antes[pub].ver) out[programa] = { ...out[programa], ver: true };
+    else if (antes[programa].ver && !out[programa].ver) out[pub] = { ...out[pub], ver: false };
+  }
+  return out;
+}
