@@ -47,7 +47,6 @@ export function InlineRespEditor({ values, disabled, onSave, extraBadges }: Inli
 
   // Filtramos solo responsabilidades reales (no asignaciones)
   const respValues = local.filter((v) => RESPONSABILIDADES.some((r) => r.value === v));
-  const nonRespValues = local.filter((v) => !RESPONSABILIDADES.some((r) => r.value === v));
 
   const isDisabled = (target: string) =>
     respValues.some((sel) => sel !== target && DISABLE_RULES[sel]?.includes(target));

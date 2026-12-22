@@ -48,7 +48,7 @@ interface Props {
 }
 
 export function EstadisticasTab({ participantes }: Props) {
-  const { grupos: gruposServicio } = useGruposServicio();
+  useGruposServicio();
   const [detalleModal, setDetalleModal] = useState<EstadisticaCard | null>(null);
 
   const activos = participantes.filter((p) => p.activo);

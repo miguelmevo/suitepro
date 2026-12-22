@@ -97,7 +97,6 @@ export const ImpresionProgramaCalendario = forwardRef<HTMLDivElement, ImpresionP
     // Helper to render territory numbers as links
     const renderTerrLinks = (terrStr: string, terrIds: string[]) => {
       if (!terrStr) return null;
-      const terrNums = terrStr.split(",");
       const matchedTerrs = terrIds
         .map(id => territorios.find(t => t.id === id))
         .filter((t): t is Territorio => !!t)
@@ -153,11 +152,10 @@ export const ImpresionProgramaCalendario = forwardRef<HTMLDivElement, ImpresionP
     };
 
     // Build calendar data
-    const { diasCalendario, semanasCalendario, puntosSalida, sabadosPorGrupos } = useMemo(() => {
+    const { semanasCalendario, puntosSalida, sabadosPorGrupos } = useMemo(() => {
       if (fechas.length === 0) return { diasCalendario: [], semanasCalendario: [], puntosSalida: [], sabadosPorGrupos: [] };
 
       const primerDia = parseISO(fechas[0]);
-      const ultimoDia = parseISO(fechas[fechas.length - 1]);
       const mesNum = primerDia.getMonth();
       
       // Calendar grid: start from Monday of the week containing the 1st
@@ -399,10 +397,6 @@ export const ImpresionProgramaCalendario = forwardRef<HTMLDivElement, ImpresionP
     const horarioMananaNombre = horariosManana.length > 0 
       ? `Mañana: ${conHoras(textoHora(horariosManana[0]))}`
       : "Mañana: 09:30 horas";
-
-    const horarioTardeNombre = horariosTarde.length > 0
-      ? `Tarde: ${conHoras(textoHora(horariosTarde[0]))}`
-      : "Tarde: 19:00 horas";
 
     const DIAS_NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 

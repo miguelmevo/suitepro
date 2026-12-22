@@ -106,13 +106,12 @@ export default function HistorialTerritorios() {
   const { territorios: allTerritorios } = useCatalogos();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { isSuperAdmin, user } = useAuthContext();
+  const { isSuperAdmin } = useAuthContext();
   const { canCreate, canEdit, canDelete } = usePermisos();
   const esSuperAdmin = isSuperAdmin();
   const puedeCrearHistorial = canCreate("predicacion_territorios_historial");
   const puedeEditarHistorial = canEdit("predicacion_territorios_historial");
   const puedeEliminarHistorial = canDelete("predicacion_territorios_historial");
-  const puedeGestionarHistorial = puedeCrearHistorial || puedeEditarHistorial || puedeEliminarHistorial || esSuperAdmin;
   const { congregacionActual } = useCongregacion();
 
   // S-13-S form print state
@@ -130,7 +129,7 @@ export default function HistorialTerritorios() {
   // Filter: solo territorios con "numero" numérico y que sean físicos (con manzanas)
   const territorios = allTerritorios.filter((t) => /^\d+$/.test(t.numero.trim()) && t.tiene_manzanas !== false);
   const { data: ciclos = [], isLoading } = useHistorialCiclosAdmin(congregacionId);
-  const [expandedCiclo, setExpandedCiclo] = useState<string | null>(null);
+  const [expandedCiclo] = useState<string | null>(null);
   const [expandedTerritorio, setExpandedTerritorio] = useState<string | null>(null);
   const [expandedActiveRow, setExpandedActiveRow] = useState<string | null>(null);
   const [manzanasParaMarcar, setManzanasParaMarcar] = useState<Set<string>>(new Set());
@@ -139,7 +138,7 @@ export default function HistorialTerritorios() {
   const [enviandoMarcar, setEnviandoMarcar] = useState(false);
   const [fechaMarcar, setFechaMarcar] = useState<Date>(new Date());
   const [openCalendarId, setOpenCalendarId] = useState<string | null>(null);
-  const [editandoFecha, setEditandoFecha] = useState<{ id: string; letra: string; fecha: Date } | null>(null);
+  const [, setEditandoFecha] = useState<{ id: string; letra: string; fecha: Date } | null>(null);
   const [resetDialog, setResetDialog] = useState<{ open: boolean; cicloId: string | null; territorioLabel: string }>({
     open: false, cicloId: null, territorioLabel: ""
   });
@@ -348,7 +347,7 @@ export default function HistorialTerritorios() {
   });
 
   // Fetch manzanas trabajadas for expanded completed cycle
-  const { data: manzanasDetalle = [] } = useQuery({
+  useQuery({
     queryKey: ["manzanas-trabajadas-detalle", expandedCiclo],
     queryFn: async () => {
       const { data, error } = await supabase

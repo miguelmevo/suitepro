@@ -43,7 +43,6 @@ export function AsignacionGrupoIndividualForm({
   puntos = [],
   asignacionesIniciales = [],
   onSubmit,
-  onCancel,
   isLoading,
   submitLabel,
 }: AsignacionGrupoIndividualFormProps) {

@@ -44,7 +44,7 @@ import { cn } from "@/lib/utils";
 export default function IndisponibilidadGeneral() {
   const { indisponibilidades, isLoading, crearIndisponibilidad, actualizarIndisponibilidad, eliminarIndisponibilidad } =
     useIndisponibilidadParticipantes();
-  const { participantes, isLoading: loadingParticipantes } = useParticipantes();
+  const { participantes } = useParticipantes();
   const { canCreate, canEdit, canDelete } = usePermisos();
   const puedeCrear = canCreate("configuracion_dias_especiales");
   const puedeEditar = canEdit("configuracion_dias_especiales");
@@ -267,7 +267,7 @@ export default function IndisponibilidadGeneral() {
                 </TableCell>
               </TableRow>
             ) : (
-              Object.entries(porParticipante).map(([key, data]) =>
+              Object.entries(porParticipante).map(([, data]) =>
                 data.indisponibilidades.map((ind, idx) => (
                   <TableRow key={ind.id}>
                     {idx === 0 && (

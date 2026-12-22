@@ -109,13 +109,12 @@ async function mensajeEliminar(error: any): Promise<string> {
 }
 
 export default function Usuarios() {
-  const { isAdmin, isSuperAdmin, user: currentUser, roles } = useAuthContext();
+  const { isSuperAdmin, user: currentUser } = useAuthContext();
   const { congregacionActual } = useCongregacion();
   const congregacionId = congregacionActual?.id;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
-  const [orphanEmail, setOrphanEmail] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserWithRoles | null>(null);
   const [newRole, setNewRole] = useState<AppRole>("user");
   const [selectedPerfilId, setSelectedPerfilId] = useState<string>(SIN_PERFIL);
@@ -138,7 +137,7 @@ export default function Usuarios() {
   const [adminPerfilesOpen, setAdminPerfilesOpen] = useState(false);
   const [linkParticipanteId, setLinkParticipanteId] = useState<string>("");
   const [selectedParticipanteForApproval, setSelectedParticipanteForApproval] = useState<{ id: string; nombre: string; apellido: string } | null>(null);
-  const [participanteSearch, setParticipanteSearch] = useState("");
+  const [, setParticipanteSearch] = useState("");
   const [crearParticipanteOpen, setCrearParticipanteOpen] = useState(false);
 
   const currentUserIsSuperAdmin = isSuperAdmin();
@@ -589,7 +588,7 @@ export default function Usuarios() {
   });
 
   const resetUserPassword = useMutation({
-    mutationFn: async ({ userId, userEmail }: { userId: string; userEmail: string }) => {
+    mutationFn: async ({ userId }: { userId: string; userEmail: string }) => {
       if (!congregacionId) throw new Error("No hay congregación seleccionada");
       const { data, error } = await supabase.functions.invoke("reset-user-password", {
         body: { userId, congregacionId },

@@ -134,45 +134,10 @@ export default function Participantes() {
     enabled: !!congregacionId,
   });
 
-  // Usuarios disponibles para vincular (sin participante asociado)
-  const usuariosDisponibles = (usuariosCongregacion || []).filter(u => !u.participante_id);
-
   // Obtener email del usuario vinculado a un participante
   const getEmailUsuarioVinculado = (userId: string | null) => {
     if (!userId) return null;
     return (usuariosCongregacion || []).find(u => u.user_id === userId)?.email || null;
-  };
-
-  const vincularUsuario = async (participanteId: string, userId: string) => {
-    try {
-      // Actualizar participantes.user_id
-      await supabase.from("participantes").update({ user_id: userId }).eq("id", participanteId);
-      // Actualizar usuarios_congregacion.participante_id
-      await supabase.from("usuarios_congregacion")
-        .update({ participante_id: participanteId })
-        .eq("user_id", userId)
-        .eq("congregacion_id", congregacionId);
-      queryClient.invalidateQueries({ queryKey: ["participantes"] });
-      queryClient.invalidateQueries({ queryKey: ["usuarios-congregacion-vinculacion"] });
-      sonnerToast.success("Usuario vinculado al participante");
-    } catch (error: any) {
-      sonnerToast.error("Error al vincular: " + error.message);
-    }
-  };
-
-  const desvincularUsuario = async (participanteId: string, userId: string) => {
-    try {
-      await supabase.from("participantes").update({ user_id: null }).eq("id", participanteId);
-      await supabase.from("usuarios_congregacion")
-        .update({ participante_id: null })
-        .eq("user_id", userId)
-        .eq("congregacion_id", congregacionId);
-      queryClient.invalidateQueries({ queryKey: ["participantes"] });
-      queryClient.invalidateQueries({ queryKey: ["usuarios-congregacion-vinculacion"] });
-      sonnerToast.success("Usuario desvinculado del participante");
-    } catch (error: any) {
-      sonnerToast.error("Error al desvincular: " + error.message);
-    }
   };
 
   const [activeTab, setActiveTab] = useState("activos");
@@ -485,10 +450,6 @@ export default function Participantes() {
   };
 
   const [massDeleteDialog, setMassDeleteDialog] = useState(false);
-
-  const getResponsabilidadAbbr = (value: string) => {
-    return RESPONSABILIDADES.find(r => r.value === value)?.abbr || value;
-  };
 
   const esSuperCircuitoForm = formData.responsabilidades.includes("super_circuito");
   const esSoloSmmForm = formData.responsabilidades.includes("solo_smm");

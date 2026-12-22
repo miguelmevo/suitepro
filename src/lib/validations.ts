@@ -1,27 +1,5 @@
 import { z } from "zod";
 
-// Lista de contraseñas obvias prohibidas
-const OBVIOUS_PASSWORDS = [
-  "1234", "12345", "123456", "1234567", "12345678", "123456789",
-  "abcd", "abcde", "abcdef", "password", "contrasena", "qwerty",
-  "admin", "usuario", "user", "login", "welcome",
-];
-
-// Función para detectar secuencias consecutivas
-const hasConsecutiveSequence = (str: string): boolean => {
-  const lowerStr = str.toLowerCase();
-  // Secuencias numéricas (12345, 54321)
-  for (let i = 0; i < lowerStr.length - 2; i++) {
-    const c1 = lowerStr.charCodeAt(i);
-    const c2 = lowerStr.charCodeAt(i + 1);
-    const c3 = lowerStr.charCodeAt(i + 2);
-    if ((c2 === c1 + 1 && c3 === c2 + 1) || (c2 === c1 - 1 && c3 === c2 - 1)) {
-      return true;
-    }
-  }
-  return false;
-};
-
 // Validación de contraseña deshabilitada: solo se exige longitud mínima (passwordSchema).
 // Se permiten contraseñas obvias, secuencias, nombre/apellido/email.
 export const validatePasswordNotObvious = (

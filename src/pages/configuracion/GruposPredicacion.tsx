@@ -39,12 +39,6 @@ const RESPONSABILIDAD_COLORS: Record<string, string> = {
   publicador: "bg-sky-400 text-white",
 };
 
-const RESPONSABILIDAD_BORDER_COLORS: Record<string, string> = {
-  anciano: "border-green-500 text-green-600",
-  siervo_ministerial: "border-orange-400 text-orange-500",
-  precursor_regular: "border-yellow-400 text-yellow-500",
-};
-
 const RESPONSABILIDAD_ABBR: Record<string, string> = {
   anciano: "A",
   siervo_ministerial: "SM",
@@ -57,16 +51,6 @@ const BADGES_TO_SHOW = ["anciano", "siervo_ministerial", "precursor_regular"];
 function getResponsabilidadBadges(responsabilidades: string | string[]): string[] {
   const arr = Array.isArray(responsabilidades) ? responsabilidades : [responsabilidades];
   return BADGES_TO_SHOW.filter(r => arr.includes(r));
-}
-
-function contarResponsabilidades(miembros: any[]): Record<string, number> {
-  const counts: Record<string, number> = { anciano: 0, siervo_ministerial: 0, precursor_regular: 0 };
-  miembros.forEach(m => {
-    if (m.es_publicador_inactivo) return;
-    const resps = Array.isArray(m.responsabilidad) ? m.responsabilidad : [m.responsabilidad];
-    BADGES_TO_SHOW.forEach(r => { if (resps.includes(r)) counts[r]++; });
-  });
-  return counts;
 }
 
 export default function GruposPredicacionPage() {

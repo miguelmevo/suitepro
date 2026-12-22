@@ -71,12 +71,12 @@ export default function TodasLasSemanasVidaMinisterio() {
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirmLimpiarTodasOpen, setConfirmLimpiarTodasOpen] = useState(false);
-  const [cargandoMasivo, setCargandoMasivo] = useState(false);
+  const [cargandoMasivo] = useState(false);
   const [cambiosPlantillaPreview, setCambiosPlantillaPreview] = useState<{ fecha: string; cambios: CambioPlantilla[] }[] | null>(null);
 
   // Cola de "Asignar con IA" masivo: se abre una semana a la vez y se avanza
   // cuando esa semana cierra su modal (aplicado o cancelado).
-  const [iaQueue, setIaQueue] = useState<string[]>([]);
+  const [, setIaQueue] = useState<string[]>([]);
   const [iaFechaActiva, setIaFechaActiva] = useState<string | null>(null);
 
   const iniciarIaMasiva = () => {
