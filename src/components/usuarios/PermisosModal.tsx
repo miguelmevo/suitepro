@@ -132,6 +132,19 @@ export function PermisosModal({
     },
   });
 
+  const { data: atribuciones } = useQuery({
+    queryKey: ["atribuciones-admin", userId, congregacionId],
+    enabled: open && !!userId && !!congregacionId,
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("atribuciones_admin", {
+        _congregacion_id: congregacionId,
+        _target_user_id: userId,
+      });
+      if (error) throw error;
+      return data as { puede_dar: boolean; puede_quitar: boolean; hay_otro_admin: boolean };
+    },
+  });
+
   const { data: filas, isLoading, isFetching: cargandoFilas } = useQuery({
     queryKey: ["permisos-usuario", userId, congregacionId],
     enabled: open && !!userId && !!congregacionId,
@@ -187,26 +200,43 @@ export function PermisosModal({
     return "user";
   };
 
+  /** Permisos que dan juntos los perfiles indicados. */
+  const estadoDePerfiles = (ids: Set<string>) => {
+    let e = emptyEstado();
+    for (const p of [...perfilesSistema, ...perfiles]) {
+      if (ids.has(p.id)) e = mergeIntoEstado(e, p.permisos);
+    }
+    return e;
+  };
+
   const togglePerfil = (perfil: PerfilPermiso) => {
-    const allPerfiles = [...perfilesSistema, ...perfiles];
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(perfil.id)) {
-        next.delete(perfil.id);
-      } else {
-        next.add(perfil.id);
+    const quitando = selectedIds.has(perfil.id);
+    const esPerfilAdmin = perfil.app_role === "admin";
+    if (quitando && esPerfilAdmin && rolActual === "admin" && !atribuciones?.hay_otro_admin) {
+      toast({
+        title: "No se puede quitar",
+        description: "Primero asigna el rol de Administrador a otro usuario para poder quitar este.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const next = new Set(selectedIds);
+    if (quitando) next.delete(perfil.id);
+    else next.add(perfil.id);
+
+    // Lo marcado a mano (fuera de todo rol) se conserva; al quitar Administrador no.
+    const antes = estadoDePerfiles(selectedIds);
+    const nuevo = estadoDePerfiles(next);
+    if (!(quitando && esPerfilAdmin)) {
+      for (const m of MODULOS) {
+        for (const a of ACCIONES_IDS) {
+          if (estado[m.id][a] && !antes[m.id][a]) nuevo[m.id] = { ...nuevo[m.id], [a]: true, ver: true };
+        }
       }
-      // Recomputar permisos desde cero según los perfiles seleccionados
-      // Así al deseleccionar un perfil se eliminan sus permisos correctamente
-      let newEstado = emptyEstado();
-      for (const id of next) {
-        const p = allPerfiles.find((x) => x.id === id);
-        if (p) newEstado = mergeIntoEstado(newEstado, p.permisos);
-      }
-      setEstado(newEstado);
-      setRolPrincipal(derivarRolDesdeSeleccion(next));
-      return next;
-    });
+    }
+    setSelectedIds(next);
+    setEstado(nuevo);
+    setRolPrincipal(derivarRolDesdeSeleccion(next));
   };
 
   // Al editar granularmente, activar solo el perfil "Usuario" (personalizable)
@@ -262,7 +292,9 @@ export function PermisosModal({
   // se muestran marcados y en gris. Solo el super admin puede quitar el rol de Administrador.
   const perfilAdmin = perfilesSistema.find((p) => p.app_role === "admin");
   const esAdmin = !modoAdmin && !!perfilAdmin && selectedIds.has(perfilAdmin.id);
-  const adminProtegido = !soySuperAdmin && rolActual === "admin";
+  const esPropio = !!userId && userId === usuarioActual?.id;
+  // Un administrador no puede cambiar sus propios roles.
+  const soloLectura = !soySuperAdmin && esPropio && rolActual === "admin";
   const estadoVisible = useMemo(() => {
     if (!esAdmin) return estado;
     const e = emptyEstado();
@@ -276,19 +308,12 @@ export function PermisosModal({
   }, [esAdmin, estado]);
   // Nadie puede quitarse a sí mismo todos sus roles.
   const sinRolesPropios =
-    !soySuperAdmin && !!userId && userId === usuarioActual?.id && !esAdmin &&
+    !soySuperAdmin && esPropio && !soloLectura && !esAdmin &&
     MODULOS.every((m) => !Object.values(estado[m.id]).some(Boolean));
 
   const guardar = useMutation({
     mutationFn: async (_opciones: { cerrar: boolean }) => {
       if (!userId || !congregacionId) throw new Error("Datos incompletos");
-
-      const { error: rolError } = await supabase
-        .from("usuarios_congregacion")
-        .update({ rol: rolPrincipal })
-        .eq("user_id", userId)
-        .eq("congregacion_id", congregacionId);
-      if (rolError) throw rolError;
 
       const rows = MODULOS.filter((m) => {
         const s = estadoVisible[m.id];
@@ -312,6 +337,14 @@ export function PermisosModal({
 
       // Guardar perfiles asignados
       await guardarPerfilesAsignados.mutateAsync(Array.from(selectedIds));
+
+      // El rol principal va al final: quien se asigna Administrador ya no podría guardar lo anterior.
+      const { error: rolError } = await supabase
+        .from("usuarios_congregacion")
+        .update({ rol: rolPrincipal })
+        .eq("user_id", userId)
+        .eq("congregacion_id", congregacionId);
+      if (rolError) throw rolError;
     },
     onSuccess: (_data, { cerrar }) => {
       toast({ title: "Permisos guardados" });
@@ -319,6 +352,7 @@ export function PermisosModal({
       queryClient.invalidateQueries({ queryKey: ["rol-usuario-congregacion", userId, congregacionId] });
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       queryClient.invalidateQueries({ queryKey: ["mis-permisos"] });
+      queryClient.invalidateQueries({ queryKey: ["atribuciones-admin"] });
       if (cerrar) onOpenChange(false);
     },
     onError: (e: Error) => {
@@ -331,16 +365,35 @@ export function PermisosModal({
     ...perfiles.filter((p) => esAdmin || selectedIds.has(p.id)),
   ];
 
+  const COLOR_ADICIONAL = "#9ca3af";
+  const concede = (p: PerfilPermiso, m: ModuloPermiso, a: AccionPermiso) => !!p.permisos?.[m]?.[a];
+  const origen = (m: ModuloPermiso, a: AccionPermiso) => activePerfiles.filter((p) => concede(p, m, a));
+  // Casillas marcadas que ningún rol activo incluye.
+  const adicionales = esAdmin
+    ? 0
+    : MODULOS.reduce((n, m) => n + ACCIONES_IDS.filter((a) => estadoVisible[m.id][a] && origen(m.id, a).length === 0).length, 0);
+  // El rol incluye algo que está desmarcado.
+  const modificado = (p: PerfilPermiso) =>
+    !esAdmin && MODULOS.some((m) => ACCIONES_IDS.some((a) => concede(p, m.id, a) && !estadoVisible[m.id][a]));
+
   const renderPerfilCard = (p: PerfilPermiso) => {
     const selected = esAdmin || selectedIds.has(p.id);
-    const bloqueado = !modoAdmin && (p.app_role === "admin" ? adminProtegido : esAdmin);
+    const esPerfilAdmin = p.app_role === "admin";
+    const bloqueado = !modoAdmin && (soloLectura || (esPerfilAdmin
+      ? !(selected ? atribuciones?.puede_quitar : atribuciones?.puede_dar)
+      : esAdmin));
+    const motivo = soloLectura
+      ? "No puedes cambiar tus propios roles"
+      : esPerfilAdmin
+        ? "No tienes permiso para cambiar el rol de Administrador"
+        : "El Administrador tiene siempre todos los roles";
     return (
       <button
         key={p.id}
         type="button"
         onClick={modoAdmin || bloqueado ? undefined : () => togglePerfil(p)}
         aria-disabled={bloqueado}
-        title={bloqueado ? "El Administrador tiene siempre todos los roles" : undefined}
+        title={bloqueado ? motivo : undefined}
         className={`flex items-center gap-2.5 border rounded-lg px-3 py-2 text-left transition-colors w-full ${
           bloqueado ? "opacity-50 grayscale cursor-not-allowed" : modoAdmin ? "cursor-default" : ""
         } ${
@@ -469,9 +522,14 @@ export function PermisosModal({
               ) : (
                 activePerfiles.map((p) => (
                   <Badge key={p.id} style={{ background: p.color ?? undefined }} className="text-[10px] py-0 px-2 text-white">
-                    {p.nombre}
+                    {p.nombre}{modificado(p) && " (modificado)"}
                   </Badge>
                 ))
+              )}
+              {adicionales > 0 && (
+                <Badge style={{ background: COLOR_ADICIONAL }} className="text-[10px] py-0 px-2 text-white">
+                  Adicional ({adicionales})
+                </Badge>
               )}
             </div>
           )}
@@ -525,7 +583,7 @@ export function PermisosModal({
                 <div className="flex flex-wrap items-center gap-1.5 mb-3">
                   <Button
                     type="button"
-                    disabled={esAdmin}
+                    disabled={soloLectura || esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -540,7 +598,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
-                    disabled={esAdmin}
+                    disabled={soloLectura || esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -559,7 +617,7 @@ export function PermisosModal({
                   </Button>
                   <Button
                     type="button"
-                    disabled={esAdmin}
+                    disabled={soloLectura || esAdmin}
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
@@ -655,7 +713,7 @@ export function PermisosModal({
                                     <Checkbox
                                       checked={getGroupState(a.id)}
                                       onCheckedChange={(v) => toggleGroup(a.id, v === true)}
-                                      disabled={esAdmin}
+                                      disabled={soloLectura || esAdmin}
                                       className="h-3 w-3"
                                     />
                                   </div>
@@ -678,7 +736,12 @@ export function PermisosModal({
                                         ) : (
                                           <Checkbox
                                             checked={estadoVisible[m.id][a]}
-                                            disabled={esAdmin && m.id !== "ui_forzar_desktop"}
+                                            disabled={soloLectura || (esAdmin && m.id !== "ui_forzar_desktop")}
+                                            title={estadoVisible[m.id][a] ? origen(m.id, a).map((p) => p.nombre).join(", ") || "Adicional" : undefined}
+                                            style={estadoVisible[m.id][a] ? {
+                                              backgroundColor: origen(m.id, a)[0]?.color ?? COLOR_ADICIONAL,
+                                              borderColor: origen(m.id, a)[0]?.color ?? COLOR_ADICIONAL,
+                                            } : undefined}
                                             onCheckedChange={(v) => toggle(m.id, a, v === true)}
                                             className="h-3 w-3"
                                           />
@@ -700,6 +763,11 @@ export function PermisosModal({
           </TabsContent>
         </Tabs>
 
+        {soloLectura && listo && (
+          <p className="px-5 pt-2 text-xs text-muted-foreground shrink-0">
+            No puedes cambiar tus propios roles de Administrador.
+          </p>
+        )}
         {sinRolesPropios && listo && (
           <p className="px-5 pt-2 text-xs text-destructive shrink-0">No puedes quitarte todos tus roles.</p>
         )}
@@ -732,14 +800,14 @@ export function PermisosModal({
                 variant="secondary"
                 size="sm"
                 onClick={() => guardar.mutate({ cerrar: false })}
-                disabled={guardar.isPending || !listo || sinRolesPropios}
+                disabled={guardar.isPending || !listo || sinRolesPropios || soloLectura}
               >
                 Aplicar
               </Button>
               <Button
                 size="sm"
                 onClick={() => guardar.mutate({ cerrar: true })}
-                disabled={guardar.isPending || !listo || sinRolesPropios}
+                disabled={guardar.isPending || !listo || sinRolesPropios || soloLectura}
               >
                 {guardar.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
                 OK

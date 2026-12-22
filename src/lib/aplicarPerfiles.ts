@@ -66,13 +66,6 @@ export async function aplicarPerfilesAUsuario(params: {
   const { userId, congregacionId, perfilIds, perfilesDisponibles } = params;
   const elegidos = perfilesDisponibles.filter((p) => perfilIds.includes(p.id));
 
-  const { error: rolError } = await supabase
-    .from("usuarios_congregacion")
-    .update({ rol: rolDesdePerfiles(elegidos) as any })
-    .eq("user_id", userId)
-    .eq("congregacion_id", congregacionId);
-  if (rolError) throw rolError;
-
   const { error: permisosError } = await (supabase.rpc as any)("guardar_permisos_usuario", {
     _target_user_id: userId,
     _congregacion_id: congregacionId,
@@ -93,6 +86,14 @@ export async function aplicarPerfilesAUsuario(params: {
       .insert(perfilIds.map((perfil_id) => ({ user_id: userId, congregacion_id: congregacionId, perfil_id })) as any);
     if (insError) throw insError;
   }
+
+  // El rol principal va al final (ver PermisosModal).
+  const { error: rolError } = await supabase
+    .from("usuarios_congregacion")
+    .update({ rol: rolDesdePerfiles(elegidos) as any })
+    .eq("user_id", userId)
+    .eq("congregacion_id", congregacionId);
+  if (rolError) throw rolError;
 }
 
 /**
