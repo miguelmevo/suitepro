@@ -343,7 +343,7 @@ export default function ListaVidaMinisterio() {
               <TooltipContent>Imprimir PDF</TooltipContent>
             </Tooltip>
 
-            {(canEdit || canPublicarVym) && !programaPublicadoExistente?.cerrado && mostrarPublicar && (
+            {canPublicarVym && !programaPublicadoExistente?.cerrado && mostrarPublicar && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -369,7 +369,7 @@ export default function ListaVidaMinisterio() {
             )}
             <ConfirmarPublicacionDialog open={confirmarPublicar} onOpenChange={setConfirmarPublicar} onConfirm={handlePublicar} />
 
-            {(canEdit || canPublicarVym) && !programaPublicadoExistente?.cerrado && mostrarDespublicar && (
+            {canPublicarVym && !programaPublicadoExistente?.cerrado && mostrarDespublicar && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button

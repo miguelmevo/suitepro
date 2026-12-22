@@ -1769,7 +1769,7 @@ export default function ProgramaAsignacionesServicio() {
             </TooltipTrigger>
             <TooltipContent>Descargar PDF</TooltipContent>
           </Tooltip>
-          {!bloqueadoParaPublicar && (puedeCrear || puedePublicarAsigServ) && mostrarPublicar && (
+          {!bloqueadoParaPublicar && puedePublicarAsigServ && mostrarPublicar && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -1792,7 +1792,7 @@ export default function ProgramaAsignacionesServicio() {
             </Tooltip>
           )}
           <ConfirmarPublicacionDialog open={confirmarPublicar} onOpenChange={setConfirmarPublicar} onConfirm={handlePublicar} />
-          {!bloqueadoParaPublicar && (puedeCrear || puedePublicarAsigServ) && mostrarDespublicar && (
+          {!bloqueadoParaPublicar && puedePublicarAsigServ && mostrarDespublicar && (
             <AlertDialog>
               <Tooltip>
                 <TooltipTrigger asChild>
