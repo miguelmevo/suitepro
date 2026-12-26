@@ -85,7 +85,7 @@ export default function Usuarios() {
       // Obtener los user_ids de esta congregación (sin filtrar por activo)
       const { data: congUsers, error: congError } = await supabase
         .from("usuarios_congregacion")
-        .select("user_id, rol, activo")
+        .select("user_id, rol, activo, pendiente")
         .eq("congregacion_id", congregacionId);
       
       if (congError) throw congError;
@@ -109,6 +109,8 @@ export default function Usuarios() {
           ...profile,
           roles: [((congUser?.rol ?? "user") as AppRole)],
           activo_congregacion: congUser?.activo ?? true,
+          // Solicitud de ingreso a esta congregación aún sin aprobar.
+          solicitud_pendiente: congUser?.pendiente ?? false,
         };
       });
 
@@ -231,9 +233,10 @@ export default function Usuarios() {
   const aprobacion = useAprobacion();
   const { selectedUser, crearParticipanteOpen, setCrearParticipanteOpen, setSelectedParticipanteForApproval, handleApproveUser } = aprobacion;
 
-  const pendingUsers = users.filter((user) => !user.aprobado && (user as any).activo_congregacion !== false);
-  const approvedUsers = users.filter((user) => user.aprobado && (user as any).activo_congregacion !== false);
-  const inactiveUsers = users.filter((user) => (user as any).activo_congregacion === false);
+  const esPendiente = (user: any) => user.solicitud_pendiente || (!user.aprobado && user.activo_congregacion !== false);
+  const pendingUsers = users.filter(esPendiente);
+  const approvedUsers = users.filter((user) => !esPendiente(user) && (user as any).activo_congregacion !== false);
+  const inactiveUsers = users.filter((user) => !esPendiente(user) && (user as any).activo_congregacion === false);
 
   const filteredPendingUsers = pendingUsers.filter(
     (user) =>

@@ -53,7 +53,7 @@ export function useAprobacion() {
       // Actualizar rol en usuarios_congregacion (el registro ya existe).
       // El rol legacy se deja en "user"; los permisos efectivos vienen del
       // preset granular aplicado a continuación.
-      const updateData: any = { rol: role, activo: true };
+      const updateData: any = { rol: role, activo: true, pendiente: false };
       if (participanteId) {
         updateData.participante_id = participanteId;
       }
