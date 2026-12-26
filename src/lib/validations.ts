@@ -7,10 +7,10 @@ export const validatePasswordNotObvious = (
   _context?: { email?: string; nombre?: string; apellido?: string }
 ): string | null => null;
 
-// Validación de contraseña: mínimo 4 caracteres, sin restricciones adicionales
+// Validación de contraseña: mínimo 6 caracteres, sin restricciones adicionales
 export const passwordSchema = z
   .string()
-  .min(4, "La contraseña debe tener al menos 4 caracteres");
+  .min(6, "La contraseña debe tener al menos 6 caracteres");
 
 export const emailSchema = z
   .string()

@@ -37,7 +37,7 @@ const datosSchema = z.object({
 });
 
 const passwordSchema = z.object({
-  newPassword: z.string().min(4, "La contraseña debe tener al menos 4 caracteres"),
+  newPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
   confirmPassword: z.string(),
 }).refine((d) => d.newPassword === d.confirmPassword, {
   message: "Las contraseñas no coinciden",
@@ -291,7 +291,7 @@ export default function Onboarding() {
                 {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
               </div>
               <p className="text-xs text-muted-foreground">
-                La contraseña debe tener mínimo 4 caracteres. No hay otros requisitos.
+                La contraseña debe tener mínimo 6 caracteres. No hay otros requisitos.
               </p>
             </div>
           )}
