@@ -1,3 +1,4 @@
+import { esSuperAdminEmail } from "@/lib/superAdmin";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Save, Link2, FileText } from "lucide-react";
@@ -40,7 +41,7 @@ export function PredicacionTab() {
         .select("id, nombre, apellido, email")
         .in("id", userIds);
       if (errPerfiles) throw errPerfiles;
-      return (perfiles || []).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+      return (perfiles || []).filter((p) => !esSuperAdminEmail(p.email)).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
     },
     enabled: !!congregacionActual?.id,
   });
