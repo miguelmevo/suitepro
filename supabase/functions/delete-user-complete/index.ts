@@ -132,7 +132,7 @@ serve(async (req: Request): Promise<Response> => {
       .from("usuarios_congregacion")
       .select("id")
       .eq("user_id", userId)
-      .eq("activo", true);
+      .or("activo.eq.true,pendiente.eq.true");
 
     const hasOtherMemberships = otherMemberships && otherMemberships.length > 0;
 

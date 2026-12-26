@@ -458,7 +458,9 @@ serve(async (req: Request): Promise<Response> => {
           congregacion_id: congregacionId,
           rol: "user",
           es_principal: !isExistingUser, // Only set as principal if new user
-          activo: true,
+          // Solicitud: no da acceso hasta que un administrador de la congregación apruebe.
+          activo: false,
+          pendiente: true,
         });
 
       if (membershipError) {

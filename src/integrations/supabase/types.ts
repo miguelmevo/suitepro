@@ -2340,6 +2340,7 @@ export type Database = {
           es_principal: boolean
           id: string
           participante_id: string | null
+          pendiente: boolean
           rol: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
@@ -2350,6 +2351,7 @@ export type Database = {
           es_principal?: boolean
           id?: string
           participante_id?: string | null
+          pendiente?: boolean
           rol?: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
@@ -2360,6 +2362,7 @@ export type Database = {
           es_principal?: boolean
           id?: string
           participante_id?: string | null
+          pendiente?: boolean
           rol?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }

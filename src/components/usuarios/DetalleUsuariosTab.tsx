@@ -40,6 +40,7 @@ export interface UsuarioDetalle {
   created_at?: string | null;
   roles: string[];
   activo_congregacion?: boolean;
+  solicitud_pendiente?: boolean;
 }
 
 interface Consentimiento {
@@ -63,7 +64,7 @@ interface Props {
 type Estado = "Aprobado" | "Pendiente" | "Inactivo";
 
 const estadoDe = (u: UsuarioDetalle): Estado =>
-  u.activo_congregacion === false ? "Inactivo" : u.aprobado ? "Aprobado" : "Pendiente";
+  u.solicitud_pendiente ? "Pendiente" : u.activo_congregacion === false ? "Inactivo" : u.aprobado ? "Aprobado" : "Pendiente";
 
 const fecha = (iso?: string | null) => {
   if (!iso) return "";
