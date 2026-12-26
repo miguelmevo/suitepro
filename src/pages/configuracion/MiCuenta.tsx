@@ -514,7 +514,7 @@ export default function MiCuenta() {
                   <p className="text-sm text-destructive">{passwordErrors.newPassword}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  La contraseña debe tener mínimo 4 caracteres.
+                  La contraseña debe tener mínimo 6 caracteres.
                 </p>
               </div>
 

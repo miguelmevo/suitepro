@@ -235,7 +235,7 @@ export default function Auth() {
 
   const handleChangePassword = async () => {
     setPasswordError("");
-    if (newPassword.length < 4) {
+    if (newPassword.length < 6) {
       setPasswordError("La contraseña debe tener al menos 6 caracteres");
       return;
     }
