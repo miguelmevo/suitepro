@@ -15,6 +15,7 @@ import { PerfilesTab } from "@/components/usuarios/PerfilesTab";
 import { DetalleUsuariosTab } from "@/components/usuarios/DetalleUsuariosTab";
 import { usePerfilesAsignadosCongregacion } from "@/hooks/usePerfilesAsignados";
 import { usePermisos } from "@/hooks/usePermisos";
+import { esSuperAdminEmail } from "@/lib/superAdmin";
 import { ROLE_LABELS, type UserWithRoles } from "./usuarios/comunes";
 import { PendientesTab } from "./usuarios/PendientesTab";
 import { AprobadosTab } from "./usuarios/AprobadosTab";
@@ -101,29 +102,17 @@ export default function Usuarios() {
 
       if (profilesError) throw profilesError;
 
-      // Emails que son super_admin — invisible para cualquier otro usuario.
-      // No usamos user_roles porque RLS bloquea la lectura de roles ajenos.
-      const SUPER_ADMIN_EMAILS = new Set(["miguelmevo@gmail.com"]);
-
       // Mapear con los roles de la congregación (no globales)
       const mappedUsers = profiles.map((profile) => {
         const congUser = congUsers?.find(u => u.user_id === profile.id);
-        const isSA = SUPER_ADMIN_EMAILS.has((profile.email ?? "").toLowerCase());
         return {
           ...profile,
-          roles: isSA
-            ? ["super_admin" as AppRole]
-            : [((congUser?.rol ?? "user") as AppRole)],
+          roles: [((congUser?.rol ?? "user") as AppRole)],
           activo_congregacion: congUser?.activo ?? true,
         };
       });
 
-      // Super_admin es completamente invisible para cualquier otro usuario
-      if (!currentUserIsSuperAdmin) {
-        return mappedUsers.filter(u => !SUPER_ADMIN_EMAILS.has((u.email ?? "").toLowerCase()));
-      }
-
-      return mappedUsers;
+      return mappedUsers.filter((u) => !esSuperAdminEmail(u.email));
     },
     enabled: isCongregationAdmin && !!congregacionId,
   });

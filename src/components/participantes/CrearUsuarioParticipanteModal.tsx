@@ -1,3 +1,4 @@
+import { esSuperAdminEmail } from "@/lib/superAdmin";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -92,6 +93,7 @@ export function CrearUsuarioParticipanteModal({
       if (pErr) throw pErr;
 
       return (profiles || [])
+        .filter((p: any) => !esSuperAdminEmail(p.email))
         .map((p: any) => ({
           user_id: p.id,
           email: p.email,
