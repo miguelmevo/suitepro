@@ -89,6 +89,7 @@ export default function Participantes() {
     crearParticipante, 
     actualizarParticipante, 
     inactivarParticipante,
+    reactivarParticipantes,
     eliminarParticipante 
   } = useParticipantes();
   
@@ -410,17 +411,13 @@ export default function Participantes() {
   };
 
   const handleReactivar = (participante: typeof participantes[0]) => {
-    actualizarParticipante.mutate({ id: participante.id, activo: true });
+    reactivarParticipantes.mutate([participante.id]);
   };
 
-  const handleReactivarMasivo = async () => {
-    const ids = Array.from(selectedInactivos);
-    for (const id of ids) {
-      await supabase.from("participantes").update({ activo: true }).eq("id", id);
-    }
-    queryClient.invalidateQueries({ queryKey: ["participantes"] });
-    sonnerToast.success(`${ids.length} participante(s) reactivado(s)`);
-    setSelectedInactivos(new Set());
+  const handleReactivarMasivo = () => {
+    reactivarParticipantes.mutate(Array.from(selectedInactivos), {
+      onSuccess: () => setSelectedInactivos(new Set()),
+    });
   };
 
   const handleEliminarMasivo = async () => {
@@ -677,7 +674,7 @@ export default function Participantes() {
       {showReactivar && selectedInactivos.size > 0 && (
         <div className="flex items-center gap-3 p-3 bg-muted border-b">
           <span className="text-sm font-medium">{selectedInactivos.size} seleccionado(s)</span>
-          {puedeEditar && (
+          {puedeVincular && (
             <Button size="sm" variant="outline" onClick={handleReactivarMasivo} className="gap-1">
               <RotateCcw className="h-3.5 w-3.5" />
               Reactivar
@@ -992,7 +989,7 @@ export default function Participantes() {
                           </TooltipTrigger>
                           <TooltipContent>{puedeEditar ? "Ver / Editar participante" : "Ver participante"}</TooltipContent>
                         </Tooltip>
-                        {puedeEditar && (
+                        {puedeVincular && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -1006,7 +1003,7 @@ export default function Participantes() {
                             <TooltipContent>Reactivar participante</TooltipContent>
                           </Tooltip>
                         )}
-                        {puedeEliminar && (
+                        {puedeVincular && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -1158,6 +1155,7 @@ export default function Participantes() {
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="participante_inactivo"
+                      disabled={!puedeVincular}
                       checked={!formData.activo}
                       onCheckedChange={(checked) =>
                         setFormData({ ...formData, activo: !(checked as boolean) })

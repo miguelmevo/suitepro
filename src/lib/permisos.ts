@@ -92,7 +92,7 @@ export const MODULOS: ModuloDef[] = [
   { id: "configuracion_grupos", label: "Grupos de predicación", grupo: "Configuración" },
   { id: "configuracion_dias_especiales", label: "Días e indisponibilidad", grupo: "Configuración" },
   { id: "configuracion_usuarios", label: "Usuarios y permisos", grupo: "Configuración" },
-  { id: "vincular_usuario", label: "Vincular usuario", grupo: "Configuración" },
+  { id: "vincular_usuario", label: "Vincular / Inactivar participante", grupo: "Configuración" },
 
   { id: "ajustes_general", label: "General", grupo: "Ajustes del sistema" },
   { id: "ajustes_asignaciones", label: "Asignaciones", grupo: "Ajustes del sistema" },
