@@ -62,6 +62,7 @@ export function PredicacionTab() {
   const [asociacionGrupos, setAsociacionGrupos] = useState(false);
   const [horarioLibreActivo, setHorarioLibreActivo] = useState(false);
   const [bloqueoManzanasActivo, setBloqueoManzanasActivo] = useState(false);
+  const [horasBloqueo, setHorasBloqueo] = useState("12");
 
   // Cargar valores existentes
   useEffect(() => {
@@ -69,6 +70,9 @@ export function PredicacionTab() {
       setHorarioLibreActivo(
         configuraciones.find((c) => c.programa_tipo === "predicacion" && c.clave === "horario_libre")?.valor?.activo === true
       );
+      setHorasBloqueo(String(
+        configuraciones.find((c) => c.programa_tipo === "predicacion" && c.clave === "bloqueo_manzanas")?.valor?.horas ?? 12
+      ));
       setBloqueoManzanasActivo(
         configuraciones.find((c) => c.programa_tipo === "predicacion" && c.clave === "bloqueo_manzanas")?.valor?.activo === true
       );
@@ -195,7 +199,7 @@ export function PredicacionTab() {
     await actualizarConfiguracion.mutateAsync({
       programaTipo: "predicacion",
       clave: "bloqueo_manzanas",
-      valor: { activo: bloqueoManzanasActivo },
+      valor: { activo: bloqueoManzanasActivo, horas: Number(horasBloqueo) },
     });
     await actualizarConfiguracion.mutateAsync({
       programaTipo: "predicacion",
@@ -511,14 +515,31 @@ export function PredicacionTab() {
             <CardContent>
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
-                  <Label>Bloquear manzanas enviadas por 12 horas</Label>
+                  <Label>Bloquear manzanas enviadas</Label>
                   <p className="text-xs text-muted-foreground">
-                    Activado: en la ficha del territorio no se pueden volver a enviar hasta pasadas 12 horas.
+                    Activado: en la ficha del territorio no se pueden volver a enviar hasta que pase el tiempo elegido.
                     Desactivado: se pueden enviar, previa confirmación. El Historial de territorios nunca se bloquea.
                   </p>
                 </div>
                 <Switch checked={bloqueoManzanasActivo} onCheckedChange={setBloqueoManzanasActivo} disabled={!puedeEditarPred} />
               </div>
+              {bloqueoManzanasActivo && (
+                <div className="mt-4 space-y-2">
+                  <Label>Tiempo de bloqueo</Label>
+                  <Select value={horasBloqueo} onValueChange={setHorasBloqueo} disabled={!puedeEditarPred}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[...Array.from({ length: 24 }, (_, i) => i + 1), 48].map((h) => (
+                        <SelectItem key={h} value={String(h)}>
+                          {h} {h === 1 ? "hora" : "horas"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </CardContent>
           </Card>
 

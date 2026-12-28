@@ -180,12 +180,12 @@ export default function HistorialTerritorios() {
   const nombresDeTerceros = (ids: string[] = []) =>
     [...new Set(ids.map((id) => ingresadosPorTerceros[id]).filter(Boolean))];
 
-  // Ejecuta el registro; si repite manzanas enviadas hace menos de 12 horas con
+  // Ejecuta el registro; si repite manzanas enviadas hace menos de 12 horas (fijo) con
   // fecha de hoy, pide confirmación. El Historial nunca bloquea.
   const registrarConAviso = async (territorioId: string, manzanaIds: string[], fecha: string, accion: () => void) => {
     if (fecha === format(new Date(), "yyyy-MM-dd")) {
       const estado = await obtenerEstadoRegistroManzanas(territorioId).catch(() => null);
-      if (estado && manzanaIds.some((id) => estado.recientes.includes(id))) {
+      if (estado && manzanaIds.some((id) => (estado.minutos?.[id] ?? Infinity) <= 12 * 60)) {
         setOtraVuelta({ confirmar: accion });
         return;
       }

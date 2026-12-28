@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { Loader2, Lock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCiclosTerritorios } from "@/hooks/useCiclosTerritorios";
-import { obtenerEstadoRegistroManzanas } from "@/lib/estadoRegistroManzanas";
+import { mensajeManzanaEnviada, obtenerEstadoRegistroManzanas } from "@/lib/estadoRegistroManzanas";
 import { ConfirmarOtraVueltaDialog } from "@/components/territorios/ConfirmarOtraVueltaDialog";
 import { cn } from "@/lib/utils";
 
@@ -148,6 +148,12 @@ export function RegistroManzanasTrabajadas({
               Enviar
             </Button>
           </div>
+          {disponibles.filter((m) => bloqueadas.has(m.id)).map((m) => (
+            <p key={m.id} className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Lock className="h-3 w-3 shrink-0" />
+              {mensajeManzanaEnviada(estado?.minutos?.[m.id], `La manzana ${m.letra}`)}
+            </p>
+          ))}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground italic">
