@@ -1003,7 +1003,7 @@ export default function Participantes() {
                             <TooltipContent>Reactivar participante</TooltipContent>
                           </Tooltip>
                         )}
-                        {puedeVincular && (
+                        {puedeEliminar && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -1053,7 +1053,7 @@ export default function Participantes() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        {puedeEditar && (
+                        {puedeVincular && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
