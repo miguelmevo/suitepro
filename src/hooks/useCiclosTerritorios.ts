@@ -1,3 +1,4 @@
+import { mensajeManzanaEnviada, obtenerEstadoRegistroManzanas } from "@/lib/estadoRegistroManzanas";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -130,12 +131,14 @@ export function useCiclosTerritorios(territorioId?: string, congregacionId?: str
         toast({ title: "Manzana registrada" });
       }
     },
-    onError: (error: any) => {
-      const msg = error.message?.includes("not_authorized_captain")
-        ? "Solo los capitanes pueden registrar manzanas"
-        : error.message?.includes("manzana_bloqueada")
-          ? "Esa manzana ya se envió hace menos de 12 horas"
-          : error.message;
+    onError: async (error: any, variables) => {
+      let msg = error.message;
+      if (error.message?.includes("not_authorized_captain")) {
+        msg = "Solo los capitanes pueden registrar manzanas";
+      } else if (error.message?.includes("manzana_bloqueada")) {
+        const estado = await obtenerEstadoRegistroManzanas(territorioId!).catch(() => null);
+        msg = mensajeManzanaEnviada(estado?.minutos?.[variables.manzanaId]);
+      }
       queryClient.invalidateQueries({ queryKey: ["estado-registro-manzanas", territorioId] });
       toast({ title: "Error", description: msg, variant: "destructive" });
     },
