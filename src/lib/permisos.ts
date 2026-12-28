@@ -35,6 +35,7 @@ export type ModuloPermiso =
   | "ajustes_predicacion"
   | "ajustes_carritos"
   | "configuracion_usuarios"
+  | "vincular_usuario"
   | "cierre_vym"
   | "cierre_reunion_publica"
   | "cierre_asignaciones_servicio"
@@ -91,6 +92,7 @@ export const MODULOS: ModuloDef[] = [
   { id: "configuracion_grupos", label: "Grupos de predicación", grupo: "Configuración" },
   { id: "configuracion_dias_especiales", label: "Días e indisponibilidad", grupo: "Configuración" },
   { id: "configuracion_usuarios", label: "Usuarios y permisos", grupo: "Configuración" },
+  { id: "vincular_usuario", label: "Vincular usuario", grupo: "Configuración" },
 
   { id: "ajustes_general", label: "General", grupo: "Ajustes del sistema" },
   { id: "ajustes_asignaciones", label: "Asignaciones", grupo: "Ajustes del sistema" },
@@ -111,6 +113,7 @@ export const ACCIONES: { id: AccionPermiso; label: string }[] = [
 // Pensados para permisos binarios tipo "puede ejecutar esta acción especial".
 export const MODULOS_SOLO_VER: Set<ModuloPermiso> = new Set([
   "ui_forzar_desktop",
+  "vincular_usuario",
   "asignaciones_servicio_ajustes",
   "cierre_vym",
   "cierre_reunion_publica",
@@ -154,10 +157,14 @@ const EDIT_NO_DEL = { ver: true, crear: true, editar: true, eliminar: false };
 /** Publicar y cerrar solo tienen la casilla "Ver", pero son acciones: nunca van en "solo lectura". */
 export const esAccion = (id: ModuloPermiso) => id.startsWith("publicacion_") || id.startsWith("cierre_");
 
-function buildAll(value: { ver: boolean; crear: boolean; editar: boolean; eliminar: boolean }) {
+/** No viene en ningún preset (salvo Administrador): el administrador lo da a mano. */
+const SOLO_A_MANO: Set<ModuloPermiso> = new Set(["vincular_usuario"]);
+
+function buildAll(value: { ver: boolean; crear: boolean; editar: boolean; eliminar: boolean }, esAdmin = false) {
   const out: Partial<Record<ModuloPermiso, typeof value>> = {};
   for (const m of MODULOS) {
     if (esAccion(m.id) && value === VIEW) continue;
+    if (SOLO_A_MANO.has(m.id) && !esAdmin) continue;
     if (MODULOS_SOLO_VER.has(m.id)) {
       out[m.id] = { ver: value.ver, crear: false, editar: false, eliminar: false };
     } else {
@@ -267,7 +274,7 @@ export const PRESETS_PERMISOS: PresetPermiso[] = [
 export function buildPresetRows(presetId: string): PermisoFila[] {
   const preset = PRESETS_PERMISOS.find((p) => p.id === presetId);
   if (!preset) return [];
-  const permisos = preset.acceso_total ? buildAll(FULL) : preset.permisos ?? {};
+  const permisos = preset.acceso_total ? buildAll(FULL, true) : preset.permisos ?? {};
   const rows: PermisoFila[] = [];
   for (const m of MODULOS) {
     const p = permisos[m.id];

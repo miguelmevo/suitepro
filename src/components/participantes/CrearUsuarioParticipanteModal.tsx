@@ -74,37 +74,12 @@ export function CrearUsuarioParticipanteModal({
     queryFn: async (): Promise<UsuarioDisponible[]> => {
       if (!congregacionId) return [];
 
-      const { data: memberships, error: mErr } = await supabase
-        .from("usuarios_congregacion")
-        .select("user_id")
-        .eq("congregacion_id", congregacionId)
-        .eq("activo", true)
-        .is("participante_id", null);
+      const { data, error } = await (supabase.rpc as any)("usuarios_sin_participante", {
+        _congregacion_id: congregacionId,
+      });
+      if (error) throw error;
 
-      if (mErr) throw mErr;
-      const ids = (memberships || []).map((m: any) => m.user_id);
-      if (ids.length === 0) return [];
-
-      const { data: profiles, error: pErr } = await supabase
-        .from("profiles")
-        .select("id, email, nombre, apellido")
-        .in("id", ids);
-
-      if (pErr) throw pErr;
-
-      return (profiles || [])
-        .filter((p: any) => !esSuperAdminEmail(p.email))
-        .map((p: any) => ({
-          user_id: p.id,
-          email: p.email,
-          nombre: p.nombre,
-          apellido: p.apellido,
-        }))
-        .sort((a, b) =>
-          `${a.apellido || ""} ${a.nombre || ""}`.localeCompare(
-            `${b.apellido || ""} ${b.nombre || ""}`
-          )
-        );
+      return ((data ?? []) as UsuarioDisponible[]).filter((u) => !esSuperAdminEmail(u.email));
     },
     enabled: !!congregacionId && open,
   });
@@ -121,18 +96,11 @@ export function CrearUsuarioParticipanteModal({
     setLoading(true);
 
     try {
-      const { error: pErr } = await supabase
-        .from("participantes")
-        .update({ user_id: selectedUser.user_id })
-        .eq("id", participante.id);
-      if (pErr) throw pErr;
-
-      const { error: uErr } = await supabase
-        .from("usuarios_congregacion")
-        .update({ participante_id: participante.id })
-        .eq("user_id", selectedUser.user_id)
-        .eq("congregacion_id", congregacionId);
-      if (uErr) throw uErr;
+      const { error: vErr } = await (supabase.rpc as any)("vincular_usuario_participante", {
+        _participante_id: participante.id,
+        _user_id: selectedUser.user_id,
+      });
+      if (vErr) throw vErr;
 
       queryClient.invalidateQueries({ queryKey: ["participantes"] });
       queryClient.invalidateQueries({ queryKey: ["usuarios-sin-participante"] });
@@ -140,14 +108,14 @@ export function CrearUsuarioParticipanteModal({
       queryClient.invalidateQueries({ queryKey: ["participantes-sin-usuario"] });
 
       toast.success(
-        `Usuario ${selectedUser.email} homologado con ${participante.nombre} ${participante.apellido}.`
+        `Usuario ${selectedUser.email} vinculado con ${participante.nombre} ${participante.apellido}.`
       );
       setSelectedUserId("");
       onOpenChange(false);
       onSuccess();
     } catch (error: any) {
-      console.error("Error homologando usuario:", error);
-      toast.error(error?.message || "Error al homologar usuario.");
+      console.error("Error vinculando usuario:", error);
+      toast.error(error?.message || "Error al vincular usuario.");
     } finally {
       setLoading(false);
     }
@@ -160,7 +128,7 @@ export function CrearUsuarioParticipanteModal({
       <Dialog open={open} onOpenChange={(o) => !loading && onOpenChange(o)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Homologar Usuario con Participante</DialogTitle>
+            <DialogTitle>Vincular usuario</DialogTitle>
             <DialogDescription>
               Vincula una cuenta de usuario existente con{" "}
               <strong>
@@ -176,7 +144,7 @@ export function CrearUsuarioParticipanteModal({
               <AlertDescription className="space-y-2 text-sm">
                 <p>
                   Selecciona una cuenta de usuario que <strong>no esté vinculada</strong> a
-                  ningún participante. Al homologar, el usuario podrá acceder y ver sus
+                  ningún participante. Al vincular, el usuario podrá acceder y ver sus
                   asignaciones como este participante.
                 </p>
               </AlertDescription>
@@ -192,7 +160,7 @@ export function CrearUsuarioParticipanteModal({
             </Alert>
 
             <div className="space-y-2">
-              <Label htmlFor="usuario-select">Usuario a homologar</Label>
+              <Label htmlFor="usuario-select">Usuario a vincular</Label>
               {loadingUsers ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -235,7 +203,7 @@ export function CrearUsuarioParticipanteModal({
               disabled={loading || !selectedUserId}
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Homologar
+              Vincular
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -244,7 +212,7 @@ export function CrearUsuarioParticipanteModal({
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Confirmar homologación?</AlertDialogTitle>
+            <AlertDialogTitle>¿Confirmar vínculo?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>
@@ -264,7 +232,7 @@ export function CrearUsuarioParticipanteModal({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmHomologar}>
-              Sí, homologar
+              Sí, vincular
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
