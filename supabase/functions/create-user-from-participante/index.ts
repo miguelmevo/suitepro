@@ -75,6 +75,21 @@ serve(async (req: Request): Promise<Response> => {
       });
     }
 
+    // Crear una cuenta la deja aprobada: solo puede hacerlo quien puede aprobar.
+    const actor = userData.user.id;
+    const cong = participante.congregacion_id;
+    const checks = await Promise.all([
+      userClient.rpc("is_super_admin", { _user_id: actor }),
+      userClient.rpc("is_congregation_admin", { _congregacion_id: cong }),
+      userClient.rpc("es_anciano_con_acceso", { _user_id: actor, _congregacion_id: cong }),
+    ]);
+    if (!checks.some((c) => c.data === true)) {
+      return new Response(JSON.stringify({ error: "forbidden" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     if (participante.user_id) {
       return new Response(JSON.stringify({ error: "participante_already_has_user" }), {
         status: 400,
