@@ -139,7 +139,15 @@ serve(async (req: Request): Promise<Response> => {
     const userApellido = escapar(perfil.apellido);
     const congregacionNombre = escapar(cong.nombre);
     const colorPrimario = cong.color_primario || "blue";
-    const rolLabel = ROLE_LABELS[rolAsignado] || ROLE_LABELS.user;
+    // El rol que se muestra es el perfil asignado (ej. "Publicador"); sin perfil,
+    // el rol básico.
+    const { data: asignados } = await service.from("usuario_perfiles_asignados").select("perfil_id")
+      .eq("user_id", userId).eq("congregacion_id", congregacionId);
+    const { data: perfiles } = asignados?.length
+      ? await service.from("perfiles_permisos").select("nombre").in("id", asignados.map((a) => a.perfil_id))
+      : { data: [] };
+    const rolLabel = escapar((perfiles ?? []).map((p) => p.nombre).join(", "))
+      || ROLE_LABELS[rolAsignado] || ROLE_LABELS.user;
     const hexColor = getHexColor(colorPrimario);
     const rgb = hexToRgb(hexColor);
     const bgLight = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.08)`;
