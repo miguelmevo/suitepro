@@ -31,20 +31,15 @@ serve(async (req: Request): Promise<Response> => {
 
     const token = authHeader.replace("Bearer ", "");
     
-    // Decode JWT to get caller identity
-    let callerId: string;
-    try {
-      const payloadBase64 = token.split(".")[1];
-      const payload = JSON.parse(atob(payloadBase64));
-      callerId = payload.sub;
-      if (!callerId) throw new Error("No sub in token");
-    } catch (e) {
-      console.error("Token decode error:", e);
+    // La sesión se comprueba con el servidor de acceso (no basta con leer el token).
+    const { data: { user: caller } } = await serviceClient.auth.getUser(token);
+    if (!caller) {
       return new Response(
         JSON.stringify({ error: "No autorizado" }),
         { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
+    const callerId = caller.id;
 
     const { userId, congregacionId } = await req.json();
     if (!userId || !congregacionId) {
@@ -74,6 +69,20 @@ serve(async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({ error: "No tienes permisos para esta acción" }),
         { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Solo usuarios de esa congregación; al super admin solo lo restablece él mismo.
+    const [{ data: targetMember }, { data: targetIsSuper }] = await Promise.all([
+      serviceClient.from("usuarios_congregacion").select("id")
+        .eq("user_id", userId).eq("congregacion_id", congregacionId).maybeSingle(),
+      serviceClient.from("user_roles").select("id")
+        .eq("user_id", userId).eq("role", "super_admin").maybeSingle(),
+    ]);
+    if (!targetMember || (targetIsSuper && !isSuperAdmin)) {
+      return new Response(
+        JSON.stringify({ error: "Usuario no encontrado" }),
+        { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
 
