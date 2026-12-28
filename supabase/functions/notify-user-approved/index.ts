@@ -183,6 +183,10 @@ serve(async (req: Request): Promise<Response> => {
     });
 
     const emailResponse = await emailRes.json();
+    if (!emailRes.ok) {
+      console.error("Resend error:", emailResponse);
+      return responder({ error: "No se pudo enviar el correo" }, 502);
+    }
     console.log("Approval email sent:", emailResponse);
 
     return new Response(
