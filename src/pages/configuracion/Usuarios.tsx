@@ -197,11 +197,11 @@ export default function Usuarios() {
 
   const vincularUsuarioParticipante = async (userId: string, participanteId: string) => {
     try {
-      await supabase.from("participantes").update({ user_id: userId }).eq("id", participanteId);
-      await supabase.from("usuarios_congregacion")
-        .update({ participante_id: participanteId })
-        .eq("user_id", userId)
-        .eq("congregacion_id", congregacionId);
+      const { error } = await (supabase.rpc as any)("vincular_usuario_participante", {
+        _participante_id: participanteId,
+        _user_id: userId,
+      });
+      if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["user-participante-map"] });
       queryClient.invalidateQueries({ queryKey: ["participantes-sin-usuario"] });
       queryClient.invalidateQueries({ queryKey: ["todos-participantes-usuarios"] });

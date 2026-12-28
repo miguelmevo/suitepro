@@ -95,12 +95,13 @@ export default function Participantes() {
   const { grupos } = useGruposPredicacion();
   const queryClient = useQueryClient();
   const congregacionId = useCongregacionId();
-  const { canCreate, canEdit, canDelete } = usePermisos();
+  const { canView, canCreate, canEdit, canDelete } = usePermisos();
   const { getConfigValue } = useConfiguracionSistema("asignaciones");
   const soloAncianosAcomodador = !!getConfigValue("solo_ancianos_acomodador_auditorio")?.habilitado;
   const puedeCrear = canCreate("configuracion_participantes");
   const puedeEditar = canEdit("configuracion_participantes");
   const puedeEliminar = canDelete("configuracion_participantes");
+  const puedeVincular = canView("vincular_usuario");
 
   // Obtener emails de usuarios vinculados a participantes
   const { data: usuariosCongregacion } = useQuery({
@@ -1029,7 +1030,7 @@ export default function Participantes() {
                       </>
                     ) : (
                       <>
-                        {puedeCrear && !(participante as any).user_id && (
+                        {puedeVincular && !(participante as any).user_id && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
@@ -1045,7 +1046,7 @@ export default function Participantes() {
                                 <UserPlus className="h-4 w-4 text-blue-500" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Crear usuario</TooltipContent>
+                            <TooltipContent>Vincular usuario</TooltipContent>
                           </Tooltip>
                         )}
                         <Button
