@@ -111,10 +111,10 @@ export function useParticipantes() {
 
   const inactivarParticipante = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("participantes")
-        .update({ activo: false })
-        .eq("id", id);
+      const { error } = await (supabase.rpc as any)("cambiar_activo_participantes", {
+        _ids: [id],
+        _activo: false,
+      });
 
       if (error) throw error;
     },
@@ -124,6 +124,23 @@ export function useParticipantes() {
     },
     onError: (error) => {
       toast({ title: "Error al inactivar participante", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const reactivarParticipantes = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await (supabase.rpc as any)("cambiar_activo_participantes", {
+        _ids: ids,
+        _activo: true,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_data, ids) => {
+      queryClient.invalidateQueries({ queryKey: ["participantes"] });
+      toast({ title: ids.length === 1 ? "Participante reactivado" : `${ids.length} participantes reactivados` });
+    },
+    onError: (error) => {
+      toast({ title: "Error al reactivar participante", description: error.message, variant: "destructive" });
     },
   });
 
@@ -155,6 +172,7 @@ export function useParticipantes() {
     crearParticipante,
     actualizarParticipante,
     inactivarParticipante,
+    reactivarParticipantes,
     eliminarParticipante,
   };
 }

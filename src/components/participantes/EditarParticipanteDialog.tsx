@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useParticipantes } from "@/hooks/useParticipantes";
+import { usePermisos } from "@/hooks/usePermisos";
 import { useGruposPredicacion } from "@/hooks/useGruposPredicacion";
 import { useConfiguracionSistema } from "@/hooks/useConfiguracionSistema";
 import { IndisponibilidadManager } from "@/components/participantes/IndisponibilidadManager";
@@ -80,6 +81,7 @@ interface Props {
 
 export function EditarParticipanteDialog({ participanteId, open, onOpenChange }: Props) {
   const { todosParticipantes, actualizarParticipante } = useParticipantes();
+  const { canView } = usePermisos();
   const { grupos } = useGruposPredicacion();
   const { getConfigValue } = useConfiguracionSistema("asignaciones");
   const soloAncianosAcomodador = !!getConfigValue("solo_ancianos_acomodador_auditorio")?.habilitado;
@@ -355,6 +357,7 @@ export function EditarParticipanteDialog({ participanteId, open, onOpenChange }:
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="ep-inactivo"
+                  disabled={!canView("vincular_usuario")}
                   checked={!formData.activo}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, activo: !(checked as boolean) })
