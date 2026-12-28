@@ -10,10 +10,14 @@ export interface EstadoRegistroManzanas {
   minutos: Record<string, number>;
 }
 
-export function mensajeManzanaEnviada(minutos: number | undefined, sujeto = "Esa manzana"): string {
-  if (!minutos) return `${sujeto} ya se envió hace poco`;
-  const hhmm = [Math.floor(minutos / 60), minutos % 60].map((n) => String(n).padStart(2, "0")).join(":");
-  return `${sujeto} ya se envió hace menos de ${hhmm} horas`;
+/** Un solo aviso para las manzanas indicadas; vale el tiempo mayor. */
+export function mensajeManzanasInformadas(letras: string[], minutos: (number | undefined)[]): string {
+  const lista = letras.length > 1 ? `${letras.slice(0, -1).join(", ")} y ${letras[letras.length - 1]}` : letras[0];
+  const inicio = letras.length > 1 ? `Las manzanas ${lista} fueron informadas` : `La manzana ${lista} fue informada`;
+  const mayor = Math.max(0, ...minutos.map((m) => m ?? 0));
+  if (!mayor) return `${inicio} hace poco`;
+  const hhmm = [Math.floor(mayor / 60), mayor % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  return `${inicio} hace menos de ${hhmm} horas`;
 }
 
 export async function obtenerEstadoRegistroManzanas(territorioId: string): Promise<EstadoRegistroManzanas> {

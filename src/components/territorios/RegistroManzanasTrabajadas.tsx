@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { Loader2, Lock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCiclosTerritorios } from "@/hooks/useCiclosTerritorios";
-import { mensajeManzanaEnviada, obtenerEstadoRegistroManzanas } from "@/lib/estadoRegistroManzanas";
+import { mensajeManzanasInformadas, obtenerEstadoRegistroManzanas } from "@/lib/estadoRegistroManzanas";
 import { ConfirmarOtraVueltaDialog } from "@/components/territorios/ConfirmarOtraVueltaDialog";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +51,7 @@ export function RegistroManzanasTrabajadas({
   const disponibles = manzanas.filter((m) => !trabajadasIds.has(m.id));
   const bloqueadas = new Set(estado?.bloqueo_activo ? estado.recientes : []);
   const porEnviar = [...seleccionadas].filter((id) => !bloqueadas.has(id));
+  const manzanasBloqueadas = disponibles.filter((m) => bloqueadas.has(m.id));
 
   const toggleSeleccion = (id: string) => {
     setSeleccionadas((prev) => {
@@ -67,7 +68,11 @@ export function RegistroManzanasTrabajadas({
     try {
       let completado = false;
       for (const manzanaId of porEnviar) {
-        const resultado = await marcarManzana.mutateAsync({ manzanaId, fechaTrabajada: hoy });
+        const resultado = await marcarManzana.mutateAsync({
+          manzanaId,
+          fechaTrabajada: hoy,
+          letra: manzanas.find((m) => m.id === manzanaId)?.letra,
+        });
         completado = completado || resultado.ciclo_completado;
       }
       setSeleccionadas(new Set());
@@ -148,12 +153,15 @@ export function RegistroManzanasTrabajadas({
               Enviar
             </Button>
           </div>
-          {disponibles.filter((m) => bloqueadas.has(m.id)).map((m) => (
-            <p key={m.id} className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          {manzanasBloqueadas.length > 0 && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Lock className="h-3 w-3 shrink-0" />
-              {mensajeManzanaEnviada(estado?.minutos?.[m.id], `La manzana ${m.letra}`)}
+              {mensajeManzanasInformadas(
+                manzanasBloqueadas.map((m) => m.letra),
+                manzanasBloqueadas.map((m) => estado?.minutos?.[m.id])
+              )}
             </p>
-          ))}
+          )}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground italic">
