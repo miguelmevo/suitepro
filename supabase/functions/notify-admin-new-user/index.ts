@@ -59,8 +59,21 @@ serve(async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Solo la llama register-with-congregation, con la llave del servidor.
+  if (req.headers.get("Authorization") !== `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`) {
+    return new Response(JSON.stringify({ error: "No autorizado" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
+  }
+
   try {
-    const { userEmail, userName, userApellido, congregacionId }: NewUserNotificationRequest = await req.json();
+    const datos: NewUserNotificationRequest = await req.json();
+    const { congregacionId } = datos;
+    const escapar = (t: string) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const userEmail = escapar(datos.userEmail);
+    const userName = escapar(datos.userName);
+    const userApellido = escapar(datos.userApellido);
     console.log(`Processing notification for new user: ${userEmail} (congregacion ${congregacionId ?? "?"})`);
 
     if (!congregacionId) {

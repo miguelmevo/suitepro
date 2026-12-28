@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -69,11 +70,34 @@ serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { congregacionId, territorioId, manzanaId, fechaTrabajada, marcadoPor }: ManzanaRegistradaRequest = await req.json();
+    const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const { data: { user: caller } } = await service.auth.getUser(token);
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "No autorizado" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
+    const { congregacionId, territorioId, manzanaId }: ManzanaRegistradaRequest = await req.json();
 
     if (!congregacionId || !territorioId || !manzanaId) {
       return ok("Faltan datos, no se notificó a nadie");
     }
+
+    // Solo se avisa de un registro que esta persona acaba de hacer.
+    const { data: registro } = await service.from("manzanas_trabajadas").select("fecha_trabajada")
+      .eq("congregacion_id", congregacionId).eq("territorio_id", territorioId).eq("manzana_id", manzanaId)
+      .eq("registrado_por", caller.id)
+      .gt("created_at", new Date(Date.now() - 5 * 60_000).toISOString())
+      .limit(1).maybeSingle();
+    if (!registro) {
+      return ok("No hay un registro reciente de esta persona, se omite");
+    }
+    const fechaTrabajada = registro.fecha_trabajada;
+    const marcadoPor = caller.id;
+    const escapar = (t: string) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
     // 1. ¿Está activa la notificación para esta congregación, y a quién?
     const configRes = await sb(
@@ -100,7 +124,7 @@ serve(async (req: Request): Promise<Response> => {
     if (marcadoPor) {
       const marcadoRes = await sb(`profiles?id=eq.${marcadoPor}&select=nombre,apellido`);
       const [perfil] = await marcadoRes.json();
-      if (perfil) marcadoPorNombre = `${perfil.nombre ?? ""} ${perfil.apellido ?? ""}`.trim() || "Alguien";
+      if (perfil) marcadoPorNombre = escapar(`${perfil.nombre ?? ""} ${perfil.apellido ?? ""}`.trim()) || "Alguien";
     }
 
     // 3. Emails de los destinatarios configurados.

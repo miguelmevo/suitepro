@@ -469,6 +469,17 @@ serve(async (req: Request): Promise<Response> => {
       }
 
       console.log(`[register] User membership created (no participante auto-creado; se vincula al aprobar)`);
+
+      // Aviso a los administradores (si falla, no impide el registro).
+      try {
+        await fetch(`${SUPABASE_URL}/functions/v1/notify-admin-new-user`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ userId: createdUserId, userEmail: email, userName: nombre, userApellido: apellido, congregacionId }),
+        });
+      } catch (notifyError) {
+        console.error("[register] Notify error:", notifyError);
+      }
     }
 
     // 3. ASIGNAR ROL BÁSICO EN user_roles (solo si es usuario nuevo)

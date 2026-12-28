@@ -508,7 +508,8 @@ OBLIGATORIO: el array "asignaciones" debe tener EXACTAMENTE una entrada por cada
     }
 
     if (!usuarioSinLimite) {
-      await supabase.rpc("incrementar_ia_uso_mensual", {
+      await createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+        .rpc("incrementar_ia_uso_mensual", {
         _congregacion_id: body.congregacion_id,
         _periodo: periodo,
         _limite: LIMITE_IA_MENSUAL,

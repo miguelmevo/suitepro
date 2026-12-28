@@ -164,20 +164,6 @@ export function useAuth() {
       return { error, data: null as typeof data | null };
     }
 
-    // Notify admins about new user registration (best-effort)
-    try {
-      await supabase.functions.invoke("notify-admin-new-user", {
-        body: {
-          userId: data.user?.id ?? email,
-          userEmail: email,
-          userName: nombre,
-          userApellido: apellido,
-        },
-      });
-    } catch (notifyError) {
-      console.error("Error notifying admins:", notifyError);
-    }
-
     return { error: null, data };
   };
 
