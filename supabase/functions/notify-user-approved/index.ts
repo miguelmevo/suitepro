@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -44,12 +45,9 @@ const corsHeaders = {
 };
 
 interface UserApprovedRequest {
-  userEmail: string;
-  userName: string;
-  userApellido: string;
-  rolAsignado: string;
-  congregacionNombre: string;
-  colorPrimario?: string;
+  userId: string;
+  congregacionId: string;
+  rolAsignado?: string;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -89,6 +87,13 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
     : { r: 37, g: 99, b: 235 };
 }
 
+// Los nombres los escribe cada usuario: se escapan antes de ponerlos en el correo.
+const escapar = (t: string) =>
+  String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const responder = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders } });
+
 serve(async (req: Request): Promise<Response> => {
   console.log("notify-user-approved function called");
   
@@ -97,10 +102,44 @@ serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { userEmail, userName, userApellido, rolAsignado, congregacionNombre, colorPrimario }: UserApprovedRequest = await req.json();
-    console.log(`Processing approval notification for user: ${userEmail}, role: ${rolAsignado}, color: ${colorPrimario}`);
+    // Solo quien puede aprobar usuarios en esa congregación; el correo, el nombre
+    // y la congregación se leen de la base, nunca de lo que envía el navegador.
+    const url = SUPABASE_URL;
+    const service = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const { data: { user: caller } } = await service.auth.getUser(token);
+    if (!caller) return responder({ error: "No autorizado" }, 401);
 
-    const rolLabel = ROLE_LABELS[rolAsignado] || rolAsignado;
+    const { userId, congregacionId, rolAsignado = "user" }: UserApprovedRequest = await req.json();
+    if (!userId || !congregacionId) return responder({ error: "Faltan parámetros" }, 400);
+
+    const comoUsuario = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const [superAdmin, admin, anciano] = await Promise.all([
+      comoUsuario.rpc("is_super_admin", { _user_id: caller.id }),
+      comoUsuario.rpc("is_congregation_admin", { _congregacion_id: congregacionId }),
+      comoUsuario.rpc("es_anciano_con_acceso", { _user_id: caller.id, _congregacion_id: congregacionId }),
+    ]);
+    if (superAdmin.data !== true && admin.data !== true && anciano.data !== true) {
+      return responder({ error: "No tienes permisos para esta acción" }, 403);
+    }
+
+    const [{ data: miembro }, { data: perfil }, { data: cong }] = await Promise.all([
+      service.from("usuarios_congregacion").select("id")
+        .eq("user_id", userId).eq("congregacion_id", congregacionId).eq("activo", true).maybeSingle(),
+      service.from("profiles").select("email, nombre, apellido").eq("id", userId).maybeSingle(),
+      service.from("congregaciones").select("nombre, color_primario").eq("id", congregacionId).maybeSingle(),
+    ]);
+    if (!miembro || !perfil?.email || !cong) return responder({ error: "Usuario no encontrado" }, 404);
+
+    const userEmail = perfil.email;
+    const userName = escapar(perfil.nombre);
+    const userApellido = escapar(perfil.apellido);
+    const congregacionNombre = escapar(cong.nombre);
+    const colorPrimario = cong.color_primario || "blue";
+    const rolLabel = ROLE_LABELS[rolAsignado] || ROLE_LABELS.user;
     const hexColor = getHexColor(colorPrimario);
     const rgb = hexToRgb(hexColor);
     const bgLight = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.08)`;

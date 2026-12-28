@@ -89,14 +89,7 @@ export function useAprobacion() {
       // Notificar al usuario por email
       try {
         await supabase.functions.invoke("notify-user-approved", {
-          body: {
-            userEmail,
-            userName,
-            userApellido,
-            rolAsignado: role,
-            congregacionNombre: congregacionActual?.nombre || "SuitePro",
-            colorPrimario: congregacionActual?.color_primario || "blue",
-          },
+          body: { userId, congregacionId, rolAsignado: role },
         });
       } catch (notifyError) {
         console.error("Error sending approval notification:", notifyError);

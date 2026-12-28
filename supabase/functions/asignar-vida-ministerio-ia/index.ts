@@ -780,7 +780,8 @@ candidato. Antes de responder, verifica que el número de entradas en
 
     // Registrar el uso de IA del mes (solo si la llamada a Anthropic fue exitosa).
     // Las cuentas exentas no consumen el contador compartido de la congregación.
-    if (!usuarioSinLimite && hayQueLlamarIA) await supabase.rpc("incrementar_ia_uso_mensual", {
+    if (!usuarioSinLimite && hayQueLlamarIA) await createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+        .rpc("incrementar_ia_uso_mensual", {
       _congregacion_id: body.congregacion_id,
       _periodo: periodo,
       _limite: LIMITE_IA_MENSUAL,

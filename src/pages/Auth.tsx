@@ -424,26 +424,6 @@ export default function Auth() {
         return;
       }
 
-      // Notificar admins de ESA congregación sobre nuevo usuario (best-effort).
-      // No aplica cuando el registro crea una congregación nueva (Caso A): ahí
-      // el propio usuario ya queda como admin, no hay nadie más a quien avisar
-      // ni aprobación pendiente.
-      try {
-        if (!result.isAdmin) {
-          await supabase.functions.invoke("notify-admin-new-user", {
-            body: {
-              userId: result.userId,
-              userEmail: data.email,
-              userName: data.nombre,
-              userApellido: data.apellido,
-              congregacionId: result.congregacionId,
-            },
-          });
-        }
-      } catch (notifyError) {
-        console.error("Error notifying admins:", notifyError);
-      }
-
       // CASO A: Creó nueva congregación - redirigir al login (sin código; iniciará sesión por email)
       if (result.isAdmin && result.slug) {
         toast({
