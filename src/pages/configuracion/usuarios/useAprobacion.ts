@@ -86,16 +86,15 @@ export function useAprobacion() {
         });
       }
 
-      // Notificar al usuario por email
-      try {
-        await supabase.functions.invoke("notify-user-approved", {
-          body: { userId, congregacionId, rolAsignado: role },
-        });
-      } catch (notifyError) {
-        console.error("Error sending approval notification:", notifyError);
-      }
+      // Notificar al usuario por email. La aprobación ya quedó guardada: si el
+      // correo falla, se avisa al administrador.
+      const { error: notifyError } = await supabase.functions.invoke("notify-user-approved", {
+        body: { userId, congregacionId, rolAsignado: role },
+      });
+      if (notifyError) console.error("Error sending approval notification:", notifyError);
+      return { correoEnviado: !notifyError };
     },
-    onSuccess: () => {
+    onSuccess: ({ correoEnviado }) => {
       queryClient.invalidateQueries({ queryKey: ["admin-users", congregacionId] });
       queryClient.invalidateQueries({ queryKey: ["participantes"] });
       queryClient.invalidateQueries({ queryKey: ["mis-permisos"] });
@@ -108,6 +107,13 @@ export function useAprobacion() {
           ? `Usuario aprobado y vinculado con el participante ${selectedParticipanteForApproval?.nombre} ${selectedParticipanteForApproval?.apellido}.`
           : "El usuario ha sido aprobado sin participante vinculado.",
       });
+      if (!correoEnviado) {
+        toast({
+          title: "No se envió el correo de aviso",
+          description: "El usuario quedó aprobado. Avísale tú que ya puede ingresar.",
+          variant: "destructive",
+        });
+      }
       setIsDialogOpen(false);
       setSelectedUser(null);
       setMatchedParticipante(null);
