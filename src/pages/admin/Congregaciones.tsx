@@ -40,6 +40,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
 import { ColorSelector } from "@/components/congregaciones/ColorSelector";
+import { SolicitudesPendientes } from "@/components/congregaciones/SolicitudesPendientes";
 import { getColorTheme } from "@/lib/congregation-colors";
 
 interface UsuarioCongregacion {
@@ -66,6 +67,9 @@ export default function Congregaciones() {
     eliminarCongregacion 
   } = useCongregaciones();
   
+  const solicitudes = congregaciones.filter((c) => c.solicitud_pendiente);
+  const aprobadas = congregaciones.filter((c) => !c.solicitud_pendiente);
+
   const { profile, user } = useAuthContext();
   const queryClient = useQueryClient();
   const principalId = profile?.congregacion_principal_id || null;
@@ -308,6 +312,8 @@ export default function Congregaciones() {
         </Dialog>
       </div>
 
+      <SolicitudesPendientes ids={solicitudes} />
+
       {/* Modal de usuarios */}
       <Dialog open={usuariosModalOpen} onOpenChange={setUsuariosModalOpen}>
         <DialogContent className="max-w-md">
@@ -362,7 +368,7 @@ export default function Congregaciones() {
         <div className="flex items-center justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
-      ) : congregaciones.length === 0 ? (
+      ) : aprobadas.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
@@ -378,7 +384,7 @@ export default function Congregaciones() {
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {congregaciones.map((congregacion) => (
+          {aprobadas.map((congregacion) => (
             <Card key={congregacion.id} className="relative">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">

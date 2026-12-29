@@ -422,14 +422,10 @@ export default function Auth() {
         return;
       }
 
-      // CASO A: Creó nueva congregación - redirigir al login (sin código; iniciará sesión por email)
+      // CASO A: pidió una congregación nueva - queda a la espera de aprobación
       if (result.isAdmin && result.slug) {
-        toast({
-          title: "¡Congregación creada!",
-          description: "Ahora inicia sesión en tu nueva congregación.",
-        });
         setIsSubmitting(false);
-        window.location.href = buildAuthUrl();
+        navigate("/registro-exitoso", { state: { nuevaCongregacion: true } });
         return;
       }
 

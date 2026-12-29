@@ -15,6 +15,8 @@ interface NewUserNotificationRequest {
   userName: string;
   userApellido: string;
   congregacionId?: string;
+  /** Nombre de la congregación solicitada: el aviso va al super admin. */
+  nuevaCongregacion?: string;
 }
 
 // Cabecera/pie con la marca de SuitePro, en tabla (compatible con Outlook de
@@ -84,9 +86,13 @@ serve(async (req: Request): Promise<Response> => {
       });
     }
 
-    // Admins de ESA congregación (no de todas): usuarios_congregacion, rol=admin, activo=true.
+    const nuevaCongregacion = datos.nuevaCongregacion ? escapar(datos.nuevaCongregacion) : null;
+
+    // Admins de ESA congregación (no de todas); una congregación nueva la aprueba el super admin.
     const adminRolesRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/usuarios_congregacion?congregacion_id=eq.${congregacionId}&rol=eq.admin&activo=eq.true&select=user_id`,
+      nuevaCongregacion
+        ? `${SUPABASE_URL}/rest/v1/user_roles?role=eq.super_admin&select=user_id`
+        : `${SUPABASE_URL}/rest/v1/usuarios_congregacion?congregacion_id=eq.${congregacionId}&rol=eq.admin&activo=eq.true&select=user_id`,
       {
         headers: {
           "apikey": SUPABASE_SERVICE_ROLE_KEY,
@@ -123,7 +129,7 @@ serve(async (req: Request): Promise<Response> => {
 
     const isDevProject = SUPABASE_URL.includes("sfgnveuwitsaiflqjdsc");
     const baseUrl = isDevProject ? "https://dev.suitepro.org" : "https://suitepro.org";
-    const usuariosUrl = `${baseUrl}/configuracion/usuarios`;
+    const usuariosUrl = `${baseUrl}${nuevaCongregacion ? "/admin/congregaciones" : "/configuracion/usuarios"}`;
 
     // Send email via Resend REST API
     const emailRes = await fetch("https://api.resend.com/emails", {
@@ -135,21 +141,22 @@ serve(async (req: Request): Promise<Response> => {
       body: JSON.stringify({
         from: "SuitePro <noreply@suitepro.org>",
         to: adminEmails,
-        subject: "Nuevo usuario pendiente de aprobación",
+        subject: nuevaCongregacion ? "Nueva congregación por aprobar" : "Nuevo usuario pendiente de aprobación",
         html: `
           <div style="background-color:#f3f4f6;padding:24px 0;">
             ${emailHeader(baseUrl)}
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 24px auto 0; background-color:#ffffff; border-radius:12px; padding:32px; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
-              <h1 style="color: #2563eb; margin-top:0;">Nuevo Usuario Registrado</h1>
-              <p>Un nuevo usuario se ha registrado y está pendiente de aprobación:</p>
+              <h1 style="color: #2563eb; margin-top:0;">${nuevaCongregacion ? "Nueva congregación solicitada" : "Nuevo Usuario Registrado"}</h1>
+              <p>${nuevaCongregacion ? "Alguien pidió crear una congregación y espera tu aprobación:" : "Un nuevo usuario se ha registrado y está pendiente de aprobación:"}</p>
               <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                ${nuevaCongregacion ? `<p style="margin:0 0 8px;"><strong>Congregación:</strong> ${nuevaCongregacion}</p>` : ""}
                 <p style="margin:0 0 8px;"><strong>Nombre:</strong> ${userName} ${userApellido}</p>
                 <p style="margin:0;"><strong>Email:</strong> ${userEmail}</p>
               </div>
-              <p>Ingresa al sistema para revisar, aprobar y asignarle los roles/permisos correspondientes.</p>
+              <p>${nuevaCongregacion ? "Ingresa al sistema para aprobarla o rechazarla." : "Ingresa al sistema para revisar, aprobar y asignarle los roles/permisos correspondientes."}</p>
               <div style="margin: 24px 0;">
                 <a href="${usuariosUrl}" style="background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">
-                  Ir a Usuarios pendientes
+                  ${nuevaCongregacion ? "Ir a Congregaciones" : "Ir a Usuarios pendientes"}
                 </a>
               </div>
               ${emailFooter()}
