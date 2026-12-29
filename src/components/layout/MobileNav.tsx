@@ -46,6 +46,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { esApp } from "@/lib/appNativa";
 
 interface MobileNavProps {
   nombreCongregacion?: string;
@@ -73,7 +74,7 @@ export function MobileNav({ nombreCongregacion }: MobileNavProps) {
   useEffect(() => {
     setEsTactil(window.matchMedia?.("(pointer: coarse)").matches ?? false);
   }, []);
-  const puedeForzarDesktop = esTactil && canView("ui_forzar_desktop");
+  const puedeForzarDesktop = !esApp && (esTactil && canView("ui_forzar_desktop"));
 
   const isSuperAdmin = roles.includes("super_admin");
   

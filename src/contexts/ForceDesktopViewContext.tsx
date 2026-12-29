@@ -32,7 +32,8 @@ const ViewportContext = createContext<ViewportContextValue>({
  */
 export function ForceDesktopViewProvider({ children }: { children: ReactNode }) {
   const [forced, setForced] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+    // En la app instalada no existe la vista de escritorio.
+    if (typeof window === "undefined" || esApp) return false;
     return localStorage.getItem(STORAGE_KEY) === "1";
   });
   const [rawWidth, setRawWidth] = useState<number>(() =>
