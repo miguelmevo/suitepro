@@ -46,6 +46,7 @@ import { esApp, origenPublico } from "@/lib/appNativa";
 import { cn } from "@/lib/utils";
 import { applyColorTheme, resetColorTheme } from "@/lib/congregation-colors";
 import { consentimientoObligatorioEfectivo } from "@/lib/consentimiento";
+import { EnlaceLegal } from "@/components/legal/EnlaceLegal";
 
 // Password validation relaxed - only minimum 5 characters required
 
@@ -986,8 +987,8 @@ export default function Auth() {
                           </FormControl>
                           <span>
                             Acepto los{" "}
-                            <a href="/terminos" target="_blank" rel="noopener noreferrer" className="text-primary underline">Términos de Uso</a> y he leído la{" "}
-                            <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-primary underline">Política de Privacidad</a>.
+                            <EnlaceLegal tipo="terminos" className="text-primary underline">Términos de Uso</EnlaceLegal> y he leído la{" "}
+                            <EnlaceLegal tipo="privacidad" className="text-primary underline">Política de Privacidad</EnlaceLegal>.
                           </span>
                         </label>
                         <FormMessage />
@@ -1058,8 +1059,8 @@ export default function Auth() {
                     <DialogTitle>Aviso sobre tus datos personales</DialogTitle>
                     <DialogDescription>
                       En el futuro es posible que SuitePro te pida aceptar los{" "}
-                      <a href="/terminos" target="_blank" rel="noopener noreferrer" className="text-primary underline">Términos de Uso</a> y la{" "}
-                      <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-primary underline">Política de Privacidad</a>, y
+                      <EnlaceLegal tipo="terminos" className="text-primary underline">Términos de Uso</EnlaceLegal> y la{" "}
+                      <EnlaceLegal tipo="privacidad" className="text-primary underline">Política de Privacidad</EnlaceLegal>, y
                       autorizar el tratamiento de tus datos personales para organizar los programas y asignaciones de la congregación, conforme
                       a la Ley 21.719 de protección de datos personales.
                     </DialogDescription>

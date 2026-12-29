@@ -1,6 +1,6 @@
 import { estaImpersonando } from "@/lib/impersonacion";
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import { useCongregacion } from "@/contexts/CongregacionContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +46,7 @@ const profileSchema = z.object({
 });
 
 import { passwordSchema as basePasswordSchema } from "@/lib/validations";
+import { EnlaceLegal } from "@/components/legal/EnlaceLegal";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "La contraseña actual es requerida"),
@@ -546,8 +547,8 @@ export default function MiCuenta() {
               <CardTitle className="text-lg">Privacidad</CardTitle>
               <CardDescription>
                 Tu autorización para el tratamiento de tus datos personales. Lee la{" "}
-                <Link to="/privacidad" target="_blank" className="text-primary underline">Política de Privacidad</Link> y los{" "}
-                <Link to="/terminos" target="_blank" className="text-primary underline">Términos de Uso</Link>.
+                <EnlaceLegal tipo="privacidad" className="text-primary underline">Política de Privacidad</EnlaceLegal> y los{" "}
+                <EnlaceLegal tipo="terminos" className="text-primary underline">Términos de Uso</EnlaceLegal>.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex items-center justify-between gap-4">
