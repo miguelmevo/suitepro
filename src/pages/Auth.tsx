@@ -36,7 +36,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CodigoRecuperacion } from "@/components/auth/CodigoRecuperacion";
-import iconoApp from "@/assets/icono-app.png";
+import iconoAzul from "@/assets/icono-app.png";
+import iconoNaranja from "@/assets/icono-app-dev.png";
 import { Loader2, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +45,10 @@ import { CampoTelefono } from "@/components/shared/CampoTelefono";
 import { errorTelefono } from "@/lib/telefono";
 import { useToast } from "@/hooks/use-toast";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
-import { esApp, origenPublico } from "@/lib/appNativa";
+import { esApp, esDesarrollo, origenPublico } from "@/lib/appNativa";
+
+// Naranja en pruebas para no confundirlo con el sistema real.
+const iconoApp = esDesarrollo ? iconoNaranja : iconoAzul;
 import { cn } from "@/lib/utils";
 import { applyColorTheme, resetColorTheme } from "@/lib/congregation-colors";
 import { consentimientoObligatorioEfectivo } from "@/lib/consentimiento";
