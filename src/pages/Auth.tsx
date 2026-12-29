@@ -605,7 +605,7 @@ export default function Auth() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Correo electrónico</FormLabel>
+                        <FormLabel className="text-foreground">Correo electrónico</FormLabel>
                         <FormControl>
                           <Input
                             type="email"
@@ -624,7 +624,7 @@ export default function Auth() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Contraseña</FormLabel>
+                        <FormLabel className="text-foreground">Contraseña</FormLabel>
                         <FormControl>
                           <PasswordInput
                             placeholder="••••••"
@@ -689,7 +689,7 @@ export default function Auth() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Correo electrónico</FormLabel>
+                        <FormLabel className="text-foreground">Correo electrónico</FormLabel>
                         <FormControl>
                           <Input
                             type="email"
@@ -760,7 +760,7 @@ export default function Auth() {
                       name="nombre"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Nombre</FormLabel>
+                          <FormLabel className="text-foreground">Nombre</FormLabel>
                           <FormControl>
                             <Input placeholder="Juan" {...field} />
                           </FormControl>
@@ -773,7 +773,7 @@ export default function Auth() {
                       name="apellido"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Apellido</FormLabel>
+                          <FormLabel className="text-foreground">Apellido</FormLabel>
                           <FormControl>
                             <Input placeholder="Pérez" {...field} />
                           </FormControl>
@@ -788,7 +788,7 @@ export default function Auth() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Correo electrónico</FormLabel>
+                        <FormLabel className="text-foreground">Correo electrónico</FormLabel>
                         <FormControl>
                           <Input
                             type="email"
@@ -806,7 +806,7 @@ export default function Auth() {
                     name="celular"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Celular</FormLabel>
+                        <FormLabel className="text-foreground">Celular</FormLabel>
                         <FormControl>
                           <CampoTelefono value={field.value} onChange={field.onChange} />
                         </FormControl>
@@ -820,7 +820,7 @@ export default function Auth() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Contraseña</FormLabel>
+                        <FormLabel className="text-foreground">Contraseña</FormLabel>
                         <FormControl>
                           <PasswordInput
                             placeholder="Mínimo 6 caracteres"
@@ -841,7 +841,7 @@ export default function Auth() {
                       const mismatch = field.value.length > 0 && pwd !== field.value;
                       return (
                         <FormItem>
-                          <FormLabel>Confirmar contraseña</FormLabel>
+                          <FormLabel className="text-foreground">Confirmar contraseña</FormLabel>
                           <FormControl>
                             <PasswordInput
                               placeholder="Repite tu contraseña"
@@ -874,7 +874,7 @@ export default function Auth() {
                               />
                             </FormControl>
                             <div className="space-y-1 leading-none">
-                              <FormLabel className="font-medium cursor-pointer">
+                              <FormLabel className="text-foreground font-medium cursor-pointer">
                                 Crear una nueva congregación
                               </FormLabel>
                               <p className="text-xs text-muted-foreground">
@@ -893,7 +893,7 @@ export default function Auth() {
                             name="congregacionNombre"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Nombre de la Congregación</FormLabel>
+                                <FormLabel className="text-foreground">Nombre de la Congregación</FormLabel>
                                 <FormControl>
                                   <div className="relative">
                                     <Input
@@ -934,7 +934,7 @@ export default function Auth() {
                                 <div className="space-y-0.5">
                                   <div className="flex items-center gap-2">
                                     <Globe className="h-4 w-4 text-muted-foreground" />
-                                    <FormLabel className="font-medium text-sm">URL Privada</FormLabel>
+                                    <FormLabel className="text-foreground font-medium text-sm">URL Privada</FormLabel>
                                   </div>
                                   <p className="text-xs text-muted-foreground">
                                     Genera una URL aleatoria que no revela el nombre
