@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { tomarVolverTrasLogin } from "@/lib/volverTrasLogin";
 import { useForm } from "react-hook-form";
@@ -117,6 +117,19 @@ export default function Auth() {
     return () => resetColorTheme();
   }, [congregacion?.color_primario]);
 
+  // Llegada desde el botón del correo: /recuperar#correo=...&codigo=...
+  const enlaceRecuperacion = useMemo(() => {
+    if (location.pathname !== "/recuperar") return null;
+    const datos = new URLSearchParams(location.hash.slice(1));
+    const correo = datos.get("correo");
+    const codigo = datos.get("codigo");
+    return correo && codigo ? { correo, codigo } : null;
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (enlaceRecuperacion) setActiveTab("reset");
+  }, [enlaceRecuperacion]);
+
   // Listen for PASSWORD_RECOVERY event
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
@@ -234,14 +247,14 @@ export default function Auth() {
 
   // Redirigir si ya está autenticado (pero no interrumpir flujos de signup ni recovery)
   useEffect(() => {
-    if (user && !authLoading && !isSubmitting && !isRecoveryMode) {
+    if (user && !authLoading && !isSubmitting && !isRecoveryMode && !enlaceRecuperacion) {
       // Vuelve a la página desde la que se pidió iniciar sesión (p. ej. el enlace
       // de un territorio); si no hay ninguna, al inicio.
       const from = (location.state as { from?: { pathname: string; search?: string } } | null)?.from;
       const destino = tomarVolverTrasLogin() ?? (from ? `${from.pathname}${from.search ?? ""}` : null);
       navigate(destino ?? "/", { replace: true });
     }
-  }, [user, authLoading, isSubmitting, isRecoveryMode, navigate, location.state]);
+  }, [user, authLoading, isSubmitting, isRecoveryMode, enlaceRecuperacion, navigate, location.state]);
 
   const handleChangePassword = async () => {
     setPasswordError("");
@@ -670,13 +683,19 @@ export default function Auth() {
 
             {/* ===== TAB: RESET PASSWORD ===== */}
             <TabsContent value="reset" className="mt-4">
-              {esApp && correoCodigo ? (
+              {enlaceRecuperacion || (esApp && correoCodigo) ? (
                 <CodigoRecuperacion
-                  email={correoCodigo}
+                  key={enlaceRecuperacion?.codigo ?? correoCodigo}
+                  email={enlaceRecuperacion?.correo ?? correoCodigo}
+                  codigoInicial={enlaceRecuperacion?.codigo}
+                  autoValidar={esApp && !!enlaceRecuperacion}
                   onReenviar={async () => {
-                    await supabase.functions.invoke("forgot-password", { body: { email: correoCodigo, conCodigo: true } });
+                    await supabase.functions.invoke("forgot-password", { body: { email: enlaceRecuperacion?.correo ?? correoCodigo, conCodigo: true } });
                   }}
-                  onVolver={() => setCorreoCodigo("")}
+                  onVolver={() => {
+                    setCorreoCodigo("");
+                    if (enlaceRecuperacion) navigate("/auth", { replace: true });
+                  }}
                 />
               ) : (
               <Form {...resetPasswordForm}>

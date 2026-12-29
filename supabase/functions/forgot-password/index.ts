@@ -62,6 +62,14 @@ serve(async (req: Request): Promise<Response> => {
       const nombre = profile?.nombre || "";
       const apellido = profile?.apellido || "";
       const saludo = nombre ? `${nombre} ${apellido}`.trim() : "Usuario";
+      // Botón que abre la app en la pantalla de clave nueva. Los datos van tras el "#"
+      // para que no queden registrados en el servidor web.
+      const sitio = (Deno.env.get("SUPABASE_URL") ?? "").includes("sfgnveuwitsaiflqjdsc")
+        ? "https://dev.suitepro.org"
+        : "https://www.suitepro.org";
+      const enlaceApp = codigo
+        ? `${sitio}/recuperar#${new URLSearchParams({ correo: email.toLowerCase(), codigo })}`
+        : null;
 
       const emailRes = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -89,11 +97,16 @@ serve(async (req: Request): Promise<Response> => {
                 </p>
                 <p style="color: #475569; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
                   Recibimos una solicitud para restablecer tu contraseña. ${codigo
-                    ? "Escribe este código en la aplicación:"
+                    ? "Toca el botón desde tu iPhone, o escribe el código en la aplicación:"
                     : "Haz clic en el botón de abajo para crear una nueva contraseña:"}
                 </p>
                 
                 ${codigo ? `
+                <div style="text-align: center; margin: 32px 0 0;">
+                  <a href="${enlaceApp}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
+                    Cambiar mi contraseña
+                  </a>
+                </div>
                 <div style="text-align: center; margin: 32px 0;">
                   <span style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 28px; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1d4ed8;">${codigo}</span>
                 </div>

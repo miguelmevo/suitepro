@@ -49,6 +49,7 @@ import HistorialReunionPublicaPage from "./pages/reunion-publica/HistorialReunio
 import LectoresAtalaya from "./pages/reunion-publica/LectoresAtalaya";
 import InstalarApp from "./pages/InstalarApp";
 import { esApp } from "@/lib/appNativa";
+import { EnlacesApp } from "@/components/EnlacesApp";
 import ListaVidaMinisterio from "./pages/vida-y-ministerio/Lista";
 import EditorVidaMinisterio from "./pages/vida-y-ministerio/Editor";
 import TodasLasSemanasVidaMinisterio from "./pages/vida-y-ministerio/TodasLasSemanas";
@@ -153,6 +154,8 @@ function AppRoutes() {
       <Route path="/terminos" element={<PaginaLegal tipo="terminos" />} />
       
       <Route path="/auth" element={<Auth />} />
+      {/* Enlace del correo de recuperación; en el iPhone abre la app. */}
+      <Route path="/recuperar" element={<Auth key="recuperar" />} />
       <Route path="/registro-exitoso" element={<RegistroExitoso />} />
 
       {/* Onboarding (sin AppLayout, sin redirect loop) */}
@@ -399,6 +402,7 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <CongregacionProvider>
+              <EnlacesApp />
               <AppRoutes />
             </CongregacionProvider>
           </AuthProvider>

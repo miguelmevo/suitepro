@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["BQ9L944WP5.org.suitepro.app"],
+        "components": [{ "/": "/recuperar", "comment": "Cambio de contraseña desde el correo" }]
+      }
+    ]
+  }
+}
