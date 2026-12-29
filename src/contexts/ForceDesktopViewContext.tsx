@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
+import { esApp } from "@/lib/appNativa";
 
 const STORAGE_KEY = "suitepro-forzar-desktop";
 const DESKTOP_VIEWPORT_CONTENT = "width=1280";
@@ -52,7 +53,9 @@ export function ForceDesktopViewProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     const meta = document.querySelector('meta[name="viewport"]');
     if (!meta) return;
-    meta.setAttribute("content", forced ? DESKTOP_VIEWPORT_CONTENT : DEFAULT_VIEWPORT_CONTENT);
+    const contenido = forced ? DESKTOP_VIEWPORT_CONTENT : DEFAULT_VIEWPORT_CONTENT;
+    // En la app instalada se dibuja también bajo el reloj (ver index.css).
+    meta.setAttribute("content", esApp ? `${contenido}, viewport-fit=cover` : contenido);
     // Safari en iOS no siempre dispara "resize" al cambiar el meta viewport:
     // forzamos una relectura para no quedar con un ancho obsoleto.
     const raf = requestAnimationFrame(() => setRawWidth(window.innerWidth));

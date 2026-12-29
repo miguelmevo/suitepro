@@ -16,6 +16,7 @@ import { Copy, Check, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { origenPublico } from "@/lib/appNativa";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -44,7 +45,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     : (typeof nombreCongregacionValue === 'string' ? nombreCongregacionValue : undefined);
 
   const congregacionUrl = congregacionActual?.codigo_publico
-    ? `${window.location.origin}/?c=${congregacionActual.codigo_publico}`
+    ? `${origenPublico()}/?c=${congregacionActual.codigo_publico}`
     : null;
 
   const handleCopyUrl = async () => {

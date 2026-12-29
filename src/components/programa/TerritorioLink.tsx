@@ -1,4 +1,5 @@
 import { Territorio } from "@/types/programa-predicacion";
+import { origenPublico } from "@/lib/appNativa";
 
 interface TerritorioLinkProps {
   territorioIds: string[];
@@ -90,7 +91,7 @@ export function TerritorioLinkPrint({ territorioIds, territorios, baseUrl }: Ter
   if (territoriosData.length === 0) return null;
 
   // Usar baseUrl proporcionado o el origen actual
-  const urlBase = baseUrl || window.location.origin;
+  const urlBase = baseUrl || origenPublico();
 
   return (
     <>

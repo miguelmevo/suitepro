@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import { getColorTheme } from "@/lib/congregation-colors";
 import type { Territorio } from "@/types/programa-predicacion";
 import { salidasConSeparador, type EntradaFormateada, type FilaPrograma } from "@/lib/programaPredicacionFilas";
+import { origenPublico } from "@/lib/appNativa";
 
 /**
  * PDF del programa de Predicación DIBUJADO con texto y líneas reales (jsPDF), a
@@ -451,7 +452,7 @@ export function generarPdfProgramaPredicacion({
   mesAnio,
   colorTema = "blue",
   territorios = [],
-  urlBase = typeof window !== "undefined" ? window.location.origin : "",
+  urlBase = origenPublico(),
 }: OpcionesPdfPrograma): jsPDF {
   const tema = getColorTheme(colorTema).pdf;
   const oscuro = aRGB(tema.headerDark, [26, 82, 118]);

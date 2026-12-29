@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { registerPwa } from "./pwa-register";
+import { prepararPantallaApp } from "./lib/appNativa";
 
 
 // Normaliza rutas con doble "//" (ej: "/" + "/auth") antes de que React Router inicialice.
@@ -13,6 +14,8 @@ import { registerPwa } from "./pwa-register";
     window.history.replaceState(null, "", `${normalizedPathname}${search}${hash}`);
   }
 })();
+
+prepararPantallaApp();
 
 createRoot(document.getElementById("root")!).render(<App />);
 
