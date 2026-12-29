@@ -11,6 +11,7 @@ import { VisorPdf } from "@/components/programa/VisorPdf";
 import { supabase } from "@/integrations/supabase/client";
 import { descargarBlob } from "@/lib/pdfDesdeElemento";
 import { imprimirPdfBlob } from "@/lib/imprimirPdf";
+import { esApp } from "@/lib/appNativa";
 import type { ProgramaPublicado } from "@/hooks/useProgramasPublicados";
 
 interface BloqueProps {
@@ -113,23 +114,28 @@ function BloquePrograma({ titulo, programa, siguiente }: BloqueProps) {
             >
               Cerrar
             </Button>
-            <Button variant="outline" onClick={compartir} disabled={!blob} className="gap-2">
+            <Button variant={esApp ? "default" : "outline"} onClick={compartir} disabled={!blob} className="gap-2">
               <Share2 className="h-4 w-4" />
               Compartir
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => blob && descargarBlob(blob, nombreArchivo)}
-              disabled={!blob}
-              className="gap-2"
-            >
-              <Download className="h-4 w-4" />
-              Descargar
-            </Button>
-            <Button onClick={() => blob && imprimirPdfBlob(blob)} disabled={!blob} className="gap-2">
-              <Printer className="h-4 w-4" />
-              Imprimir
-            </Button>
+            {/* En la app, el menú Compartir ya permite guardar e imprimir. */}
+            {!esApp && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => blob && descargarBlob(blob, nombreArchivo)}
+                  disabled={!blob}
+                  className="gap-2"
+                >
+                  <Download className="h-4 w-4" />
+                  Descargar
+                </Button>
+                <Button onClick={() => blob && imprimirPdfBlob(blob)} disabled={!blob} className="gap-2">
+                  <Printer className="h-4 w-4" />
+                  Imprimir
+                </Button>
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>
