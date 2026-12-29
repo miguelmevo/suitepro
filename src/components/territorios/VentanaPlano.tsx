@@ -7,7 +7,7 @@ import { PinchZoomImage } from "@/components/ui/pinch-zoom-image";
 import { VisorPdf } from "@/components/programa/VisorPdf";
 
 /** El plano tiene letra chica: permite acercar más que en los programas. */
-const ZOOMS_PLANO = [1, 2, 3, 4.5];
+const ZOOMS_PLANO = [1, 2, 3, 5, 8];
 
 interface Props {
   url: string;
