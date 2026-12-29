@@ -36,7 +36,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import iconoApp from "@/assets/icono-app.png";
-import { Loader2, CalendarDays, Users, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
+import { Loader2, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { supabase } from "@/integrations/supabase/client";
 import { CampoTelefono } from "@/components/shared/CampoTelefono";
@@ -466,10 +466,7 @@ export default function Auth() {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-secondary to-muted p-4">
         <Card className="w-full max-w-md shadow-xl border-0">
           <CardHeader className="text-center pb-2">
-            <div className="flex justify-center gap-2 mb-2">
-              <CalendarDays className="h-7 w-7 text-primary" />
-              <Users className="h-7 w-7 text-primary" />
-            </div>
+            <img src={iconoApp} alt="" className="mx-auto mb-3 h-16 w-16 rounded-2xl shadow-md" />
             <CardTitle className="text-2xl font-bold text-primary">SUITEPRO</CardTitle>
             <CardDescription>Establece tu nueva contraseña</CardDescription>
           </CardHeader>
@@ -555,14 +552,7 @@ export default function Auth() {
       {!esApp && <WhatsAppAyuda />}
       <Card className={cn("w-full max-w-md", esApp ? "flex flex-1 flex-col border-0 bg-transparent shadow-none" : "shadow-xl border-0")}>
         <CardHeader className={cn("text-center", esApp ? "px-0 pb-8" : "pb-2")}>
-          {esApp ? (
-            <img src={iconoApp} alt="" className="mx-auto mb-4 h-20 w-20 rounded-[1.4rem] shadow-lg" />
-          ) : (
-            <div className="flex justify-center gap-2 mb-2">
-              <CalendarDays className="h-7 w-7 text-primary" />
-              <Users className="h-7 w-7 text-primary" />
-            </div>
-          )}
+          <img src={iconoApp} alt="" className={cn("mx-auto rounded-2xl shadow-md", esApp ? "mb-4 h-20 w-20 rounded-[1.4rem] shadow-lg" : "mb-3 h-16 w-16")} />
           <CardTitle className={cn("font-bold", esApp ? "text-3xl text-foreground" : "text-2xl text-primary")}>
             {esApp ? "SuitePro" : isDominioPrincipal ? "SUITEPRO" : congregacion?.nombre || "SUITEPRO"}
           </CardTitle>

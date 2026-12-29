@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    .icon { fill: #2563EB; }
-    @media (prefers-color-scheme: dark) {
-      .icon { fill: #FFFFFF; }
-    }
-  </style>
-  <path class="icon" d="M4 6h8v4H4V6zm0 8h8v4H4v-4zm0 8h8v4H4v-4zm12-16h12v4H16V6zm0 8h12v4H16v-4zm0 8h12v4H16v-4z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 1024 1024"><defs><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A9BFB"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#n)"/><rect x="200" y="250" width="624" height="580" rx="96" fill="#fff"/><rect x="322" y="180" width="72" height="180" rx="36" fill="#fff" stroke="#3B82F6" stroke-width="28"/><rect x="630" y="180" width="72" height="180" rx="36" fill="#fff" stroke="#3B82F6" stroke-width="28"/><path d="M360 590 L470 700 L680 480" fill="none" stroke="#2563EB" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/></svg>
