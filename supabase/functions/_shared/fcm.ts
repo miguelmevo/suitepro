@@ -3,6 +3,8 @@
 // No hace nada (retorna configured:false) hasta que se cargue el secret
 // FIREBASE_SERVICE_ACCOUNT_JSON (el JSON de la cuenta de servicio de Firebase).
 
+import { enviarPushApns } from "./apns.ts";
+
 interface ServiceAccount {
   client_email: string;
   private_key: string;
@@ -62,7 +64,28 @@ async function getAccessToken(sa: ServiceAccount): Promise<string> {
   return data.access_token as string;
 }
 
+/**
+ * Envía a las apps instaladas. Los identificadores de iPhone (solo hexadecimales)
+ * van directo a Apple; los demás (Android) por Firebase.
+ */
 export async function enviarPushFcm(
+  tokens: string[],
+  notification: { title: string; body: string },
+  data?: Record<string, string>
+): Promise<{ configured: boolean; enviados: number; fallidos: number }> {
+  const esApple = (t: string) => /^[0-9a-fA-F]{64,}$/.test(t);
+  const apple = await enviarPushApns(tokens.filter(esApple), notification, data);
+  const otros = tokens.filter((t) => !esApple(t));
+  if (otros.length === 0) return apple;
+  const firebase = await enviarPorFirebase(otros, notification, data);
+  return {
+    configured: apple.configured || firebase.configured,
+    enviados: apple.enviados + firebase.enviados,
+    fallidos: apple.fallidos + firebase.fallidos,
+  };
+}
+
+async function enviarPorFirebase(
   tokens: string[],
   notification: { title: string; body: string },
   data?: Record<string, string>
