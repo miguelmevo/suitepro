@@ -3,6 +3,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { origenPublico } from "@/lib/appNativa";
+import { olvidarDispositivo } from "@/hooks/usePushNotifications";
 
 export type AppRole = "admin" | "editor" | "user" | "super_admin" | "viewer" | "sservicio" | "srpublica" | "svministerio" | "saservicio";
 
@@ -238,6 +239,7 @@ export function useAuth() {
   };
 
   const signOut = async () => {
+    await olvidarDispositivo().catch(() => undefined);
     const { error } = await supabase.auth.signOut();
 
     const msg = (error?.message || "").toLowerCase();
