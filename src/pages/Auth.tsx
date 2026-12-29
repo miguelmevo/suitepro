@@ -56,7 +56,7 @@ import { EnlaceLegal } from "@/components/legal/EnlaceLegal";
 const signUpSchema = z.object({
   nombre: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
   apellido: z.string().min(2, "El apellido debe tener al menos 2 caracteres"),
-  email: z.string().email("Correo electrónico inválido"),
+  email: z.string().email("Ingresa un correo válido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
   confirmPassword: z.string().min(1, "Confirma tu contraseña"),
   celular: z.string().superRefine((valor, ctx) => {
@@ -596,6 +596,7 @@ export default function Auth() {
             <TabsContent value="signin" className="mt-4">
               <Form {...signInForm}>
                 <form
+                  noValidate
                   onSubmit={signInForm.handleSubmit(handleSignIn)}
                   className="space-y-4"
                 >
@@ -676,6 +677,7 @@ export default function Auth() {
               ) : (
               <Form {...resetPasswordForm}>
                 <form
+                  noValidate
                   onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)}
                   className="space-y-4"
                 >
@@ -747,6 +749,7 @@ export default function Auth() {
 
               <Form {...signUpForm}>
                 <form
+                  noValidate
                   onSubmit={signUpForm.handleSubmit((datos) => handleSignUp(datos))}
                   className="space-y-4"
                 >
