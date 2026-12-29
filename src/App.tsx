@@ -48,6 +48,7 @@ import ProgramaReunionPublica from "./pages/reunion-publica/ProgramaReunionPubli
 import HistorialReunionPublicaPage from "./pages/reunion-publica/HistorialReunionPublicaPage";
 import LectoresAtalaya from "./pages/reunion-publica/LectoresAtalaya";
 import InstalarApp from "./pages/InstalarApp";
+import { esApp } from "@/lib/appNativa";
 import ListaVidaMinisterio from "./pages/vida-y-ministerio/Lista";
 import EditorVidaMinisterio from "./pages/vida-y-ministerio/Editor";
 import TodasLasSemanasVidaMinisterio from "./pages/vida-y-ministerio/TodasLasSemanas";
@@ -146,7 +147,8 @@ function AppRoutes() {
       <Route path="/t/:codigo/:numero" element={<TerritorioCorto />} />
       
       {/* Página de instalación PWA */}
-      <Route path="/install" element={<InstalarApp />} />
+      {/* En la app instalada no existe: menciona otras plataformas (norma 2.3.10 de Apple). */}
+      <Route path="/install" element={esApp ? <Navigate to="/" replace /> : <InstalarApp />} />
       <Route path="/privacidad" element={<PaginaLegal tipo="privacidad" />} />
       <Route path="/terminos" element={<PaginaLegal tipo="terminos" />} />
       
