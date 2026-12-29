@@ -118,10 +118,6 @@ export const MODALIDADES_SALIDA: { value: ModalidadSalida; label: string }[] = [
   { value: "telefono", label: "Teléfono" },
 ];
 
-export function etiquetaModalidad(modalidad?: ModalidadSalida | null): string {
-  return MODALIDADES_SALIDA.find((m) => m.value === modalidad)?.label ?? "Territorio (de casa en casa)";
-}
-
 /**
  * En una salida por grupo individual sin detalle por grupo (cartas/teléfono) no
  * hay un capitán único: cada grupo sale con su propio superintendente.

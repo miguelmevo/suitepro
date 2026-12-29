@@ -486,7 +486,6 @@ OBLIGATORIO: el array "asignaciones" debe tener EXACTAMENTE una entrada por cada
     }
 
     // Post-validación + red de seguridad + guardado
-    const slotPorKey = new Map(slotsPendientes.map((s) => [s.key, s]));
     const capitanesUsadosPorFecha = new Map<string, Set<string>>();
     const contadorTerritorio = new Map<string, number>();
     const puntosUsadosPorFecha = new Map<string, Set<string>>();

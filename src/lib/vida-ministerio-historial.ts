@@ -186,10 +186,3 @@ export function ultimaGlobal(
   }
   return best;
 }
-
-/** Fecha global más reciente (string ISO) o null si nunca ha participado. Útil para ordenar. */
-export function ultimaFechaGlobal(
-  entry: Partial<Record<VymCategoria, UltimaEntry[]>> | undefined
-): string | null {
-  return ultimaGlobal(entry)?.fecha ?? null;
-}

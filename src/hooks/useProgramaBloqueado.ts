@@ -76,21 +76,3 @@ export function useProgramaBloqueado(
   const { diaCierre, cierreActivo } = extraerConfigCierre(configuraciones, programaTipo);
   return calcBloqueo(fecha, diaCierre, cierreActivo, esSuperAdmin);
 }
-
-export function isMesBloqueadoPorFecha(
-  mes: Date,
-  diaCierre: number,
-  cierreActivo: boolean
-): boolean {
-  const hoy = new Date();
-  const mesF = new Date(mes.getFullYear(), mes.getMonth(), 1).getTime();
-  const mesH = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
-  if (mesF < mesH) return true;
-  if (mesF === mesH && cierreActivo && hoy.getDate() >= diaCierre) return true;
-  return false;
-}
-
-/** @deprecated usar isMesBloqueadoPorFecha */
-export function isMesBloqueado(mes: Date, diaCierre: number): boolean {
-  return isMesBloqueadoPorFecha(mes, diaCierre, true);
-}
