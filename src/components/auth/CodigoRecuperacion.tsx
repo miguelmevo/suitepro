@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,19 +9,23 @@ interface Props {
   email: string;
   onReenviar: () => Promise<void>;
   onVolver: () => void;
+  /** Código que ya viene en el enlace del correo. */
+  codigoInicial?: string;
+  /** Validarlo sin esperar a que se toque Continuar (al abrir la app desde el correo). */
+  autoValidar?: boolean;
 }
 
 /**
  * Recuperación de contraseña sin salir de la app instalada: se escribe el código
  * recibido por correo. Al validarlo, Auth muestra el formulario de contraseña nueva.
  */
-export function CodigoRecuperacion({ email, onReenviar, onVolver }: Props) {
-  const [codigo, setCodigo] = useState("");
+export function CodigoRecuperacion({ email, onReenviar, onVolver, codigoInicial = "", autoValidar }: Props) {
+  const [codigo, setCodigo] = useState(codigoInicial);
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  const validar = async (e: FormEvent) => {
-    e.preventDefault();
+  const validar = async (e?: FormEvent) => {
+    e?.preventDefault();
     setError("");
     setOcupado(true);
     const { error } = await supabase.auth.verifyOtp({
@@ -34,6 +38,15 @@ export function CodigoRecuperacion({ email, onReenviar, onVolver }: Props) {
       setOcupado(false);
     }
   };
+
+  // Una sola vez: el código sirve para un único intento.
+  const yaValidado = useRef(false);
+  useEffect(() => {
+    if (!autoValidar || codigoInicial.length < 6 || yaValidado.current) return;
+    yaValidado.current = true;
+    void validar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reenviar = async () => {
     setError("");
