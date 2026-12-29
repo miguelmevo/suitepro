@@ -18,7 +18,8 @@ import { generarImagenFicha, compartirImagen } from "@/lib/compartirFichaImagen"
 import { useToast } from "@/hooks/use-toast";
 import { recordarVolverTrasLogin } from "@/lib/volverTrasLogin";
 import { useCongregacion } from "@/contexts/CongregacionContext";
-import { origenPublico } from "@/lib/appNativa";
+import { esApp, origenPublico } from "@/lib/appNativa";
+import { VentanaPlano } from "@/components/territorios/VentanaPlano";
 
 /** Logo de WhatsApp (lucide no trae uno de marca). */
 function IconoWhatsApp({ className }: { className?: string }) {
@@ -188,7 +189,8 @@ export function TerritorioFicha({
   // que rasteriza el contenido y perdería nitidez al ampliar un PDF.
   const planoEsPdf = !!planoGeneralUrl?.toLowerCase().endsWith(".pdf");
   const abrirPlanoGeneral = () => {
-    if (planoEsPdf) window.open(planoGeneralUrl!, "_blank", "noopener,noreferrer");
+    if (esApp) setPlanoAmpliado(true);
+    else if (planoEsPdf) window.open(planoGeneralUrl!, "_blank", "noopener,noreferrer");
     else setPlanoAmpliado(true);
   };
 
@@ -455,7 +457,11 @@ export function TerritorioFicha({
         </div>
       )}
 
-      {planoAmpliado && planoGeneralUrl && (
+      {esApp && planoGeneralUrl && (
+        <VentanaPlano url={planoGeneralUrl} open={planoAmpliado} onOpenChange={setPlanoAmpliado} />
+      )}
+
+      {!esApp && planoAmpliado && planoGeneralUrl && (
         <div className="fixed inset-0 z-[100] bg-background flex flex-col">
           <div className="shrink-0 p-3 border-b bg-background">
             <Button variant="outline" onClick={() => setPlanoAmpliado(false)} className="gap-2">
