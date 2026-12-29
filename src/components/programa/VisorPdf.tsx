@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { esApp } from "@/lib/appNativa";
 
 const ZOOMS = [1, 1.5, 2, 3];
+/** En la app instalada se puede acercar más. */
+const ZOOMS_APP = [1, 1.5, 2, 3, 5];
 /** Ancho máximo de la hoja a zoom 100% (px de pantalla). */
 const ANCHO_MAX = 950;
 /** Tope de resolución por hoja: Safari en iPhone falla con lienzos muy grandes. */
@@ -118,7 +120,7 @@ async function cargarPdfJs() {
  * Muestra las hojas de un PDF dibujándolas en pantalla. No se usa el visor del navegador
  * porque en el celular no muestra el archivo dentro de la página.
  */
-export function VisorPdf({ blob, zooms = ZOOMS }: { blob: Blob; zooms?: number[] }) {
+export function VisorPdf({ blob, zooms = esApp ? ZOOMS_APP : ZOOMS }: { blob: Blob; zooms?: number[] }) {
   const marcoRef = useRef<HTMLDivElement>(null);
   const hojasRef = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
