@@ -188,8 +188,6 @@ export default function Auth() {
   const autorizaMarcado = signUpForm.watch("autoriza");
   const faltaConsentimiento = consentimientoObligatorio && !(aceptaTerminosMarcado && autorizaMarcado);
   const congregacionNombre = signUpForm.watch("congregacionNombre");
-  const urlPrivada = signUpForm.watch("urlPrivada");
-  const colorPrimario = signUpForm.watch("colorPrimario");
 
   // Verificar nombre duplicado usando RPC (accesible sin autenticación)
   useEffect(() => {

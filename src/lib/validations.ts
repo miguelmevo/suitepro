@@ -1,13 +1,7 @@
 import { z } from "zod";
 
-// Validación de contraseña deshabilitada: solo se exige longitud mínima (passwordSchema).
+// Validación de contraseña deshabilitada a propósito: solo se exige longitud mínima.
 // Se permiten contraseñas obvias, secuencias, nombre/apellido/email.
-export const validatePasswordNotObvious = (
-  _password: string,
-  _context?: { email?: string; nombre?: string; apellido?: string }
-): string | null => null;
-
-// Validación de contraseña: mínimo 6 caracteres, sin restricciones adicionales
 export const passwordSchema = z
   .string()
   .min(6, "La contraseña debe tener al menos 6 caracteres");

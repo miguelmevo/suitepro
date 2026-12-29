@@ -88,10 +88,6 @@ export function computeBloqueoRP(
   return { bloqueado: false, marcado: false };
 }
 
-export function aplicarUmbralRelajacionRP(totalDisponibles: number, umbral: number): { permitirBloqueados: boolean } {
-  return { permitirBloqueados: totalDisponibles < umbral };
-}
-
 /** Helper para leer la config desde el array de configuracion_sistema (programa_tipo reunion_publica). */
 export function leerBloqueoConfigRP(
   configuraciones: Array<{ clave: string; valor: Record<string, any> }> | undefined | null

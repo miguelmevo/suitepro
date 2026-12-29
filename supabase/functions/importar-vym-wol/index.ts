@@ -92,12 +92,6 @@ function textOf(el: Element | null): string {
   return (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-// Extrae el primer número entero de un string (para minutos / cántico)
-function extractInt(s: string): number | null {
-  const m = s.match(/\d+/);
-  return m ? parseInt(m[0], 10) : null;
-}
-
 // Extrae duración (mins.) de cualquier texto: "(10 mins.)" → 10
 function extractMins(s: string): number | null {
   const m = s.match(/\((\d+)\s*mins?\.?\)/i);

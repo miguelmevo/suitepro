@@ -271,26 +271,6 @@ export const PRESETS_PERMISOS: PresetPermiso[] = [
   },
 ];
 
-export function buildPresetRows(presetId: string): PermisoFila[] {
-  const preset = PRESETS_PERMISOS.find((p) => p.id === presetId);
-  if (!preset) return [];
-  const permisos = preset.acceso_total ? buildAll(FULL, true) : preset.permisos ?? {};
-  const rows: PermisoFila[] = [];
-  for (const m of MODULOS) {
-    const p = permisos[m.id];
-    if (!p) continue;
-    if (!p.ver && !p.crear && !p.editar && !p.eliminar) continue;
-    rows.push({
-      modulo: m.id,
-      puede_ver: p.ver,
-      puede_crear: p.crear,
-      puede_editar: p.editar,
-      puede_eliminar: p.eliminar,
-    });
-  }
-  return rows;
-}
-
 /** Permiso "Publicar/despublicar" → programa que hay que poder ver para usarlo. */
 const PROGRAMA_DE_PUBLICACION: Partial<Record<ModuloPermiso, ModuloPermiso>> = {
   publicacion_predicacion: "predicacion_programa",

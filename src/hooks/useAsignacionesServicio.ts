@@ -51,7 +51,6 @@ export const TIPOS_ASIGNACION_SERVICIO: { value: TipoAsignacionServicio; label: 
 /** Puestos de Aseo y de Hospitalidad (hasta 5 grupos cada uno; "hospitalidad" es el primero). */
 export const ASEO_TIPOS: TipoAsignacionServicio[] = ["aseo_1", "aseo_2", "aseo_3", "aseo_4", "aseo_5"];
 export const HOSPITALIDAD_TIPOS: TipoAsignacionServicio[] = ["hospitalidad", "hospitalidad_2", "hospitalidad_3", "hospitalidad_4", "hospitalidad_5"];
-export const esTipoHospitalidad = (t: string) => t === "hospitalidad" || t.startsWith("hospitalidad_");
 
 export interface AsignacionServicio {
   id: string;

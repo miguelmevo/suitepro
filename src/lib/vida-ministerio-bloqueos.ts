@@ -119,19 +119,6 @@ export function computeBloqueo(
   return { bloqueado: false, marcado: false };
 }
 
-/**
- * Aplica el umbral de relajación 2B: si el número de participantes NO bloqueados
- * es >= umbral, los bloqueados quedan no seleccionables. Si es menor, se permiten
- * con un aviso visual.
- */
-export function aplicarUmbralRelajacion(
-  bloqueosPorId: Map<string, BloqueoResultado>,
-  totalDisponibles: number,
-  umbral: number
-): { permitirBloqueados: boolean } {
-  return { permitirBloqueados: totalDisponibles < umbral };
-}
-
 /** Helper para leer la config desde el array de configuracion_sistema (programa_tipo vida_ministerio). */
 export function leerBloqueoConfig(
   configuraciones:

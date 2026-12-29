@@ -1,17 +1,5 @@
 // Helpers de visualización para participantes (incluye alias cuando existe).
 
-export interface ParticipanteLike {
-  nombre: string;
-  apellido: string;
-  alias?: string | null;
-}
-
-/** "Apellido, Nombre" o "Apellido, Nombre (alias)" */
-export function formatNombreParticipante(p: ParticipanteLike): string {
-  const base = `${p.apellido}, ${p.nombre}`;
-  return p.alias && p.alias.trim() ? `${base} (${p.alias.trim()})` : base;
-}
-
 /** Normaliza: trim, lowercase y elimina diacríticos (tildes/acentos). */
 function normalizar(s: string): string {
   return s

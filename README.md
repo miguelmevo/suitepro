@@ -1,73 +1,71 @@
-# Welcome to your Lovable project
+# SuitePro.org
 
-## Project info
+App web de gestión de congregaciones de Testigos de Jehová: reemplaza las planillas
+manuales para organizar las reuniones y la predicación.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+Para el detalle de qué gestiona cada módulo, el modelo multi-tenant y la convención
+de entornos, ver **[SUITEPRO.md](SUITEPRO.md)**.
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+React 19 + Vite + TypeScript + Tailwind + shadcn/ui en el frontend, Supabase
+(Postgres, Auth, RLS y Edge Functions) en el backend, y apps móviles iOS/Android
+empaquetadas con Capacitor. La web se despliega como PWA.
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Puesta en marcha
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Hace falta un `.env` con las variables del proyecto Supabase que corresponda
+(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
+Las tres se compilan dentro del bundle del cliente: no pongas secretos ahí.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Comandos
 
-**Use GitHub Codespaces**
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo de Vite |
+| `npm run build` | Build de producción |
+| `npm run build:dev` | Build en modo development |
+| `npm run preview` | Sirve el build ya hecho |
+| `npm run typecheck` | `tsc --noEmit` sobre `tsconfig.app.json` |
+| `npm run lint` | ESLint |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Entornos
 
-## What technologies are used for this project?
+| Entorno | URL | Rama | Supabase |
+|---|---|---|---|
+| DEV | `dev.suitepro.org` | `develop` | proyecto propio |
+| PRD | `suitepro.org` | `main` | proyecto propio |
 
-This project is built with:
+**Siempre se implementa y se prueba en DEV primero.** A PRD solo se promueve cuando
+se pide explícitamente.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Apps móviles
 
-## How can I deploy this project?
+```sh
+npm run build
+npx cap sync
+```
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Luego se abre `ios/` en Xcode o `android/` en Android Studio. Ambas carpetas son
+proyectos nativos generados por Capacitor y están versionadas.
 
-## Can I connect a custom domain to my Lovable project?
+## Estructura
 
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+```
+src/
+  components/    componentes por dominio + ui/ (shadcn)
+  pages/         rutas de la app
+  hooks/         hooks de datos (React Query sobre Supabase)
+  lib/           lógica de negocio, generación de PDF, reglas de bloqueo
+  integrations/  cliente y tipos generados de Supabase
+  types/         tipos de dominio
+supabase/
+  functions/     Edge Functions (Deno)
+  migrations/    migraciones SQL
+docs/            documentación de PDF, legal y protección de datos
+```
