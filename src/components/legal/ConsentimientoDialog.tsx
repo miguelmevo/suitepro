@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,6 +8,7 @@ import { useAuthContext } from "@/contexts/AuthProvider";
 import { useConsentimiento } from "@/hooks/useConsentimiento";
 import { estaImpersonando } from "@/lib/impersonacion";
 import { EVENTO_ABRIR_CONSENTIMIENTO, marcarRecordado, recordadoRecientemente } from "@/lib/consentimiento";
+import { EnlaceLegal } from "@/components/legal/EnlaceLegal";
 
 /**
  * Pide aceptar el tratamiento de datos. Con "consentimiento obligatorio" activo en la congregación
@@ -61,8 +61,8 @@ export function ConsentimientoDialog() {
             <DialogTitle>Aviso sobre tus datos personales</DialogTitle>
             <DialogDescription>
               En el futuro es posible que SuitePro te pida aceptar los{" "}
-              <Link to="/terminos" target="_blank" className="text-primary underline">Términos de Uso</Link> y la{" "}
-              <Link to="/privacidad" target="_blank" className="text-primary underline">Política de Privacidad</Link>, y autorizar el
+              <EnlaceLegal tipo="terminos" className="text-primary underline">Términos de Uso</EnlaceLegal> y la{" "}
+              <EnlaceLegal tipo="privacidad" className="text-primary underline">Política de Privacidad</EnlaceLegal>, y autorizar el
               tratamiento de tus datos personales para organizar los programas y asignaciones de la congregación, conforme a la
               Ley 21.719 de protección de datos personales.
             </DialogDescription>
@@ -96,8 +96,8 @@ export function ConsentimientoDialog() {
             <Checkbox checked={terminos} onCheckedChange={(v) => setTerminos(v === true)} className="mt-0.5" />
             <span>
               Acepto los{" "}
-              <Link to="/terminos" target="_blank" className="text-primary underline">Términos de Uso</Link> y he leído la{" "}
-              <Link to="/privacidad" target="_blank" className="text-primary underline">Política de Privacidad</Link>.
+              <EnlaceLegal tipo="terminos" className="text-primary underline">Términos de Uso</EnlaceLegal> y he leído la{" "}
+              <EnlaceLegal tipo="privacidad" className="text-primary underline">Política de Privacidad</EnlaceLegal>.
             </span>
           </label>
           <label className="flex items-start gap-3 cursor-pointer">
