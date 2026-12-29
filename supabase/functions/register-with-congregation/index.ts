@@ -351,8 +351,9 @@ serve(async (req: Request): Promise<Response> => {
         nombre,
         apellido,
         telefono: celular ?? null,
-        aprobado: crearCongregacion ? true : false,
-        fecha_aprobacion: crearCongregacion ? new Date().toISOString() : null,
+        // Quien pide una congregación también espera: la aprueba el super admin.
+        aprobado: false,
+        fecha_aprobacion: null,
       }, { onConflict: "id" });
 
       if (profileError) {
@@ -374,7 +375,8 @@ serve(async (req: Request): Promise<Response> => {
         .insert({
           nombre: congregacionNombre.toUpperCase(),
           slug,
-          activo: true,
+          activo: false,
+          solicitud_pendiente: true,
           url_oculta: urlPrivada || false,
           color_primario: body.colorPrimario || "blue",
         })
@@ -398,7 +400,8 @@ serve(async (req: Request): Promise<Response> => {
           congregacion_id: resultCongregacionId,
           rol: "admin",
           es_principal: !isExistingUser, // Only set as principal if new user
-          activo: true,
+          activo: false,
+          pendiente: true,
         });
 
       if (membershipError) {
@@ -446,6 +449,19 @@ serve(async (req: Request): Promise<Response> => {
       }
     }
 
+    // Aviso al super admin de la nueva solicitud (si falla, no impide el registro).
+    if (crearCongregacion && resultCongregacionId) {
+      try {
+        await fetch(`${SUPABASE_URL}/functions/v1/notify-admin-new-user`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ userId: createdUserId, userEmail: email, userName: nombre, userApellido: apellido, congregacionId: resultCongregacionId, nuevaCongregacion: congregacionNombre }),
+        });
+      } catch (notifyError) {
+        console.error("[register] Notify error:", notifyError);
+      }
+    }
+
     // CASO B: UNIRSE A CONGREGACIÓN EXISTENTE
     if (congregacionId) {
       resultCongregacionId = congregacionId;
@@ -486,7 +502,7 @@ serve(async (req: Request): Promise<Response> => {
     if (!isExistingUser) {
       await serviceClient.from("user_roles").insert({
         user_id: createdUserId!,
-        role: crearCongregacion ? "admin" : "user",
+        role: "user", // el rol admin se da al aprobar la congregación
       });
     }
 

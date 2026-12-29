@@ -7,6 +7,7 @@ interface Congregacion {
   nombre: string;
   slug: string;
   activo: boolean;
+  solicitud_pendiente: boolean;
   url_oculta: boolean;
   color_primario: string;
   created_at: string;

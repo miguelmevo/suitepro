@@ -360,6 +360,7 @@ export type Database = {
           id: string
           nombre: string
           slug: string
+          solicitud_pendiente: boolean
           updated_at: string
           url_oculta: boolean
         }
@@ -371,6 +372,7 @@ export type Database = {
           id?: string
           nombre: string
           slug: string
+          solicitud_pendiente?: boolean
           updated_at?: string
           url_oculta?: boolean
         }
@@ -382,6 +384,7 @@ export type Database = {
           id?: string
           nombre?: string
           slug?: string
+          solicitud_pendiente?: boolean
           updated_at?: string
           url_oculta?: boolean
         }
@@ -2417,6 +2420,14 @@ export type Database = {
     Functions: {
       activar_usuario: {
         Args: { p_congregacion_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      aprobar_congregacion: {
+        Args: { _congregacion_id: string }
+        Returns: string
+      }
+      rechazar_congregacion: {
+        Args: { _congregacion_id: string }
         Returns: undefined
       }
       agregar_capitan_grupo: {
