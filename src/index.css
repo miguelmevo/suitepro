@@ -189,3 +189,8 @@ html.app-nativa [role="alertdialog"][class*="translate-y-[-50%]"] {
   top: calc(50% + var(--area-superior) / 2);
   max-height: calc(100dvh - var(--area-superior) - env(safe-area-inset-bottom) - 1rem);
 }
+
+/* Modo oscuro: textos y bordes rojos más claros para que se lean
+   (los botones rellenos conservan su rojo). */
+.dark .text-destructive { color: hsl(0 91% 69%); }
+.dark .border-destructive { border-color: hsl(0 91% 69%); }
