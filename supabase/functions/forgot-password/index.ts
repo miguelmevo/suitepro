@@ -108,7 +108,7 @@ serve(async (req: Request): Promise<Response> => {
                   </a>
                 </div>
                 <div style="text-align: center; margin: 32px 0;">
-                  <span style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 28px; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1d4ed8;">${codigo}</span>
+                  <span style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 28px; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1d4ed8;"><span style="margin-right: 14px;">${codigo.slice(0, 3)}</span>${codigo.slice(3)}</span>
                 </div>
                 ` : `
                 <div style="text-align: center; margin: 32px 0;">

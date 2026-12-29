@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+
+const LARGO = 6;
 
 interface Props {
   email: string;
@@ -22,6 +24,7 @@ interface Props {
 export function CodigoRecuperacion({ email, onReenviar, onVolver, codigoInicial = "", autoValidar }: Props) {
   const [codigo, setCodigo] = useState(codigoInicial);
   const [error, setError] = useState("");
+  const [enfocado, setEnfocado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const validar = async (e?: FormEvent) => {
@@ -42,7 +45,7 @@ export function CodigoRecuperacion({ email, onReenviar, onVolver, codigoInicial 
   // Una sola vez: el código sirve para un único intento.
   const yaValidado = useRef(false);
   useEffect(() => {
-    if (!autoValidar || codigoInicial.length < 6 || yaValidado.current) return;
+    if (!autoValidar || codigoInicial.length < LARGO || yaValidado.current) return;
     yaValidado.current = true;
     void validar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,17 +66,35 @@ export function CodigoRecuperacion({ email, onReenviar, onVolver, codigoInicial 
         Si <span className="font-medium text-foreground">{email}</span> está registrado, te llegará un correo con un
         código. Escríbelo aquí.
       </p>
-      <Input
-        value={codigo}
-        onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 10))}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        aria-label="Código recibido por correo"
-        placeholder="Código"
-        className="h-14 text-center text-2xl tracking-[0.3em]"
-      />
+      {/* Seis casillas en dos grupos; el campo real va encima, invisible, y no lleva espacios. */}
+      <div className="relative">
+        <div aria-hidden className="flex justify-center gap-2">
+          {Array.from({ length: LARGO }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "flex h-14 w-11 items-center justify-center rounded-xl border border-input bg-background text-2xl font-semibold",
+                i === LARGO / 2 && "ml-4",
+                enfocado && i === Math.min(codigo.length, LARGO - 1) && "border-primary ring-2 ring-primary/30",
+              )}
+            >
+              {codigo[i]}
+            </span>
+          ))}
+        </div>
+        <input
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, LARGO))}
+          onFocus={() => setEnfocado(true)}
+          onBlur={() => setEnfocado(false)}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          aria-label="Código recibido por correo"
+          className="absolute inset-0 h-full w-full text-base opacity-0"
+        />
+      </div>
       {error && <p className="text-center text-sm text-destructive">{error}</p>}
-      <Button type="submit" className="w-full" disabled={ocupado || codigo.length < 6}>
+      <Button type="submit" className="w-full" disabled={ocupado || codigo.length < LARGO}>
         {ocupado && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Continuar
       </Button>
