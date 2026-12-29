@@ -18,6 +18,8 @@ import { esIndividualSinDetalle, ETIQUETA_INDIVIDUAL_SIN_DETALLE, textoHora, cap
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCongregacion } from "@/contexts/CongregacionContext";
+import { esApp } from "@/lib/appNativa";
+import { VentanaPlano } from "@/components/territorios/VentanaPlano";
 
 interface DiasReunionConfig {
   dia_entre_semana?: string;
@@ -149,6 +151,7 @@ export function ProgramaSemanal({ publico = false, congregacionId, isOpen, onTog
   // logueado o en la vista pública.
   const { congregacionActual } = useCongregacion();
   const congregacionIdEfectivo = congregacionId || congregacionActual?.id;
+  const [planoAbierto, setPlanoAbierto] = useState(false);
   const { data: planoGeneralUrl } = useQuery({
     queryKey: ["plano-general-territorios", congregacionIdEfectivo],
     queryFn: async () => {
@@ -609,7 +612,8 @@ return (
               className="h-7 px-2 text-xs normal-case gap-1"
               onClick={(e) => {
                 e.stopPropagation();
-                window.open(planoGeneralUrl, "_blank", "noopener,noreferrer");
+                if (esApp) setPlanoAbierto(true);
+                else window.open(planoGeneralUrl, "_blank", "noopener,noreferrer");
               }}
             >
               <MapPin className="h-3.5 w-3.5" />
@@ -818,6 +822,9 @@ return (
         })}
       </CardContent>
     )}
+      {esApp && planoGeneralUrl && (
+        <VentanaPlano url={planoGeneralUrl} open={planoAbierto} onOpenChange={setPlanoAbierto} />
+      )}
     </Card>
   );
 }

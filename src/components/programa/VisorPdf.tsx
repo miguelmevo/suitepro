@@ -22,7 +22,7 @@ async function cargarPdfJs() {
  * Muestra las hojas de un PDF dibujándolas en pantalla. No se usa el visor del navegador
  * porque en el celular no muestra el archivo dentro de la página.
  */
-export function VisorPdf({ blob }: { blob: Blob }) {
+export function VisorPdf({ blob, zooms = ZOOMS }: { blob: Blob; zooms?: number[] }) {
   const marcoRef = useRef<HTMLDivElement>(null);
   const hojasRef = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
@@ -40,7 +40,7 @@ export function VisorPdf({ blob }: { blob: Blob }) {
     return () => obs.disconnect();
   }, []);
 
-  const anchoHoja = Math.floor(ancho * ZOOMS[zoom]);
+  const anchoHoja = Math.floor(ancho * zooms[zoom]);
 
   useEffect(() => {
     if (anchoHoja <= 0) return;
@@ -128,7 +128,7 @@ export function VisorPdf({ blob }: { blob: Blob }) {
           size="icon"
           className="h-8 w-8"
           aria-label="Acercar"
-          disabled={zoom === ZOOMS.length - 1}
+          disabled={zoom === zooms.length - 1}
           onClick={() => setZoom((z) => z + 1)}
         >
           <ZoomIn className="h-4 w-4" />
