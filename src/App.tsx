@@ -3,7 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuthContext } from "@/contexts/AuthProvider";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { CongregacionProvider, useCongregacion } from "@/contexts/CongregacionContext";
@@ -69,8 +70,12 @@ function HomeGate() {
     );
   }
 
-  // Sin sesión → vista pública (validará el ?c=)
+  // Sin sesión → vista pública (validará el ?c=). La app instalada se abre sin
+  // enlace de congregación, así que va directo al inicio de sesión.
   if (!user) {
+    if (Capacitor.isNativePlatform() && !new URLSearchParams(window.location.search).get("c")) {
+      return <Navigate to="/auth" replace />;
+    }
     return <InicioPublico />;
   }
 

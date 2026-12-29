@@ -42,6 +42,8 @@ import { CampoTelefono } from "@/components/shared/CampoTelefono";
 import { errorTelefono } from "@/lib/telefono";
 import { useToast } from "@/hooks/use-toast";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
+import { Capacitor } from "@capacitor/core";
+import { cn } from "@/lib/utils";
 import { applyColorTheme, resetColorTheme } from "@/lib/congregation-colors";
 import { consentimientoObligatorioEfectivo } from "@/lib/consentimiento";
 
@@ -80,6 +82,10 @@ const signUpSchema = z.object({
 });
 
 type SignUpFormData = z.infer<typeof signUpSchema>;
+
+// La app instalada muestra el acceso a pantalla completa; la web sigue igual.
+const esApp = Capacitor.isNativePlatform();
+const CAMPOS_APP = "[&_input]:h-12 [&_input]:rounded-xl [&_input]:text-base [&_button[type=submit]]:h-12 [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:text-base [&_button[type=submit]]:font-semibold";
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -538,16 +544,29 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-secondary to-muted p-4">
-      <WhatsAppAyuda />
-      <Card className="w-full max-w-md shadow-xl border-0">
-        <CardHeader className="text-center pb-2">
-          <div className="flex justify-center gap-2 mb-2">
-            <CalendarDays className="h-7 w-7 text-primary" />
-            <Users className="h-7 w-7 text-primary" />
-          </div>
-          <CardTitle className="text-2xl font-bold text-primary">
-            {isDominioPrincipal ? "SUITEPRO" : congregacion?.nombre || "SUITEPRO"}
+    <div
+      className={cn(
+        esApp
+          ? "flex min-h-[100dvh] flex-col items-center bg-background px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(3rem+env(safe-area-inset-top))]"
+          : "min-h-screen flex items-center justify-center bg-gradient-to-b from-secondary to-muted p-4",
+      )}
+    >
+      {!esApp && <WhatsAppAyuda />}
+      <Card className={cn("w-full max-w-md", esApp ? "flex flex-1 flex-col border-0 bg-transparent shadow-none" : "shadow-xl border-0")}>
+        <CardHeader className={cn("text-center", esApp ? "px-0 pb-8" : "pb-2")}>
+          {esApp ? (
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center gap-1 rounded-[1.4rem] bg-primary text-primary-foreground shadow-lg">
+              <CalendarDays className="h-7 w-7" />
+              <Users className="h-7 w-7" />
+            </div>
+          ) : (
+            <div className="flex justify-center gap-2 mb-2">
+              <CalendarDays className="h-7 w-7 text-primary" />
+              <Users className="h-7 w-7 text-primary" />
+            </div>
+          )}
+          <CardTitle className={cn("font-bold", esApp ? "text-3xl text-foreground" : "text-2xl text-primary")}>
+            {esApp ? "SuitePro" : isDominioPrincipal ? "SUITEPRO" : congregacion?.nombre || "SUITEPRO"}
           </CardTitle>
           <CardDescription>
             {isDominioPrincipal 
@@ -556,24 +575,28 @@ export default function Auth() {
             }
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="mb-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="w-full"
-              onClick={() => navigate(codigo ? `/?c=${codigo}` : "/")}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Volver al inicio
-            </Button>
-          </div>
+        <CardContent className={cn(esApp && cn("flex flex-1 flex-col px-0", CAMPOS_APP))}>
+          {!esApp && (
+            <div className="mb-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={() => navigate(codigo ? `/?c=${codigo}` : "/")}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Volver al inicio
+              </Button>
+            </div>
+          )}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="signin">Iniciar Sesión</TabsTrigger>
-              <TabsTrigger value="signup">Crear Cuenta</TabsTrigger>
-            </TabsList>
+            {!esApp && (
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="signin">Iniciar Sesión</TabsTrigger>
+                <TabsTrigger value="signup">Crear Cuenta</TabsTrigger>
+              </TabsList>
+            )}
 
             {/* ===== TAB: INICIAR SESIÓN ===== */}
             <TabsContent value="signin" className="mt-4">
@@ -591,6 +614,8 @@ export default function Auth() {
                         <FormControl>
                           <Input
                             type="email"
+                            autoComplete="username"
+                            autoCapitalize="none"
                             placeholder="tu@email.com"
                             {...field}
                           />
@@ -608,6 +633,7 @@ export default function Auth() {
                         <FormControl>
                           <PasswordInput
                             placeholder="••••••"
+                            autoComplete="current-password"
                             {...field}
                           />
                         </FormControl>
@@ -707,6 +733,12 @@ export default function Auth() {
                     Registro para <strong>{congregacion.nombre}</strong>
                   </p>
                 </div>
+              )}
+
+              {esApp && (
+                <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+                  ¿Tu congregación ya usa SuitePro? Crea tu cuenta con el enlace que te compartan y después inicia sesión aquí.
+                </p>
               )}
 
               <Form {...signUpForm}>
@@ -1052,6 +1084,23 @@ export default function Auth() {
               </Form>
             </TabsContent>
           </Tabs>
+          {esApp && (
+            <div className="mt-auto flex flex-col items-center gap-1 pt-8">
+              {activeTab === "signin" && (
+                <Button type="button" variant="link" className="text-base" onClick={() => setActiveTab("signup")}>
+                  ¿No tienes cuenta? Crear cuenta
+                </Button>
+              )}
+              {activeTab === "signup" && (
+                <Button type="button" variant="link" className="text-base" onClick={() => setActiveTab("signin")}>
+                  Ya tengo cuenta
+                </Button>
+              )}
+              <a href="https://wa.me/56984792142" target="_blank" rel="noopener noreferrer" className="text-sm text-muted-foreground">
+                ¿Necesitas ayuda?
+              </a>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
