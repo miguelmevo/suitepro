@@ -6,7 +6,6 @@ import { es } from "date-fns/locale";
 import { getColorTheme } from "@/lib/congregation-colors";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -39,6 +38,7 @@ const Dato = ({ etiqueta, valor }: { etiqueta: string; valor: string }) => (
 export function SolicitudesPendientes({ ids }: { ids: Pedida[] }) {
   const queryClient = useQueryClient();
   const [aRechazar, setARechazar] = useState<Solicitud | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(null);
 
   const { data: solicitudes = [] } = useQuery({
     queryKey: ["solicitudes-congregacion", ids.map((c) => c.id)],
@@ -106,32 +106,37 @@ export function SolicitudesPendientes({ ids }: { ids: Pedida[] }) {
   const ocupado = aprobar.isPending || rechazar.isPending;
 
   return (
-    <Card className="border-amber-500/50">
-      <CardHeader>
-        <CardTitle className="text-lg">Solicitudes por aprobar ({ids.length})</CardTitle>
-        <CardDescription>Nadie puede usar estas congregaciones hasta que las apruebes.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <div className="rounded-lg border border-amber-500/50 bg-card">
+      <p className="border-b px-4 py-2 text-sm font-medium">Solicitudes por aprobar ({ids.length})</p>
+      <div className="divide-y">
         {solicitudes.map((s) => (
-          <div key={s.id} className="space-y-4 rounded-lg border p-4">
-            <p className="font-medium">{s.nombre}</p>
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Dato etiqueta="Nombre" valor={s.nombres} />
-              <Dato etiqueta="Apellido" valor={s.apellidos} />
-              <Dato etiqueta="Correo" valor={s.email} />
-              <Dato etiqueta="Celular" valor={s.telefono} />
-              <Dato etiqueta="Enlace pedido" valor={`/auth?slug=${s.slug}`} />
-              <Dato etiqueta="URL privada" valor={s.url_oculta ? "Sí" : "No"} />
-              <Dato etiqueta="Color" valor={getColorTheme(s.color_primario ?? "blue").name} />
-              <Dato etiqueta="Solicitada" valor={format(new Date(s.created_at), "d 'de' MMMM yyyy, HH:mm", { locale: es })} />
-            </dl>
-            <div className="flex justify-end gap-2">
-              <Button size="sm" disabled={ocupado} onClick={() => aprobar.mutate(s.id)}>Aprobar</Button>
-              <Button size="sm" variant="outline" disabled={ocupado} onClick={() => setARechazar(s)}>Rechazar</Button>
+          <div key={s.id} className="px-4 py-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="min-w-0 break-words text-sm">
+                <span className="font-medium">{s.nombre}</span>
+                <span className="text-muted-foreground"> · {s.nombres} {s.apellidos}</span>
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setAbierta(abierta === s.id ? null : s.id)}>
+                  {abierta === s.id ? "Ocultar datos" : "Ver datos"}
+                </Button>
+                <Button size="sm" disabled={ocupado} onClick={() => aprobar.mutate(s.id)}>Aprobar</Button>
+                <Button size="sm" variant="outline" disabled={ocupado} onClick={() => setARechazar(s)}>Rechazar</Button>
+              </div>
             </div>
+            {abierta === s.id && (
+              <dl className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                <Dato etiqueta="Correo" valor={s.email} />
+                <Dato etiqueta="Celular" valor={s.telefono} />
+                <Dato etiqueta="Enlace pedido" valor={`/auth?slug=${s.slug}`} />
+                <Dato etiqueta="URL privada" valor={s.url_oculta ? "Sí" : "No"} />
+                <Dato etiqueta="Color" valor={getColorTheme(s.color_primario ?? "blue").name} />
+                <Dato etiqueta="Solicitada" valor={format(new Date(s.created_at), "d 'de' MMMM yyyy, HH:mm", { locale: es })} />
+              </dl>
+            )}
           </div>
         ))}
-      </CardContent>
+      </div>
 
       <AlertDialog open={!!aRechazar} onOpenChange={(open) => !open && setARechazar(null)}>
         <AlertDialogContent>
@@ -148,6 +153,6 @@ export function SolicitudesPendientes({ ids }: { ids: Pedida[] }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </div>
   );
 }
