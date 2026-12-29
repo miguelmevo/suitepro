@@ -35,6 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import iconoApp from "@/assets/icono-app.png";
 import { Loader2, CalendarDays, Users, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { supabase } from "@/integrations/supabase/client";
@@ -555,10 +556,7 @@ export default function Auth() {
       <Card className={cn("w-full max-w-md", esApp ? "flex flex-1 flex-col border-0 bg-transparent shadow-none" : "shadow-xl border-0")}>
         <CardHeader className={cn("text-center", esApp ? "px-0 pb-8" : "pb-2")}>
           {esApp ? (
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center gap-1 rounded-[1.4rem] bg-primary text-primary-foreground shadow-lg">
-              <CalendarDays className="h-7 w-7" />
-              <Users className="h-7 w-7" />
-            </div>
+            <img src={iconoApp} alt="" className="mx-auto mb-4 h-20 w-20 rounded-[1.4rem] shadow-lg" />
           ) : (
             <div className="flex justify-center gap-2 mb-2">
               <CalendarDays className="h-7 w-7 text-primary" />
