@@ -156,3 +156,29 @@
   outline: none;
 }
 
+
+/* App instalada: deja libre la franja del reloj y la batería. En la web no aplica. */
+html.app-nativa {
+  --area-superior: env(safe-area-inset-top);
+}
+html.app-nativa body {
+  padding-top: var(--area-superior);
+}
+html.app-nativa body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--area-superior);
+  background: hsl(var(--background));
+  z-index: 60;
+}
+html.app-nativa header.sticky.top-0 {
+  top: var(--area-superior);
+}
+/* Menú lateral y avisos, que van pegados al borde superior. */
+html.app-nativa [role="dialog"].inset-y-0 {
+  padding-top: calc(var(--area-superior) + 1.5rem);
+}
+html.app-nativa ol.fixed.top-0 {
+  padding-top: calc(var(--area-superior) + 1rem);
+}

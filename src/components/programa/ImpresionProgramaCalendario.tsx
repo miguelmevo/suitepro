@@ -7,6 +7,7 @@ import { Participante } from "@/types/grupos-servicio";
 import { GrupoPredicacion } from "@/hooks/useGruposPredicacion";
 import { CarritoData } from "@/hooks/useCarritos";
 import { getColorTheme } from "@/lib/congregation-colors";
+import { origenPublico } from "@/lib/appNativa";
 
 interface DiaEspecial {
   id: string;
@@ -92,7 +93,7 @@ export const ImpresionProgramaCalendario = forwardRef<HTMLDivElement, ImpresionP
     
     const theme = getColorTheme(colorTema);
     const pdfColors = theme.pdf;
-    const urlBase = typeof window !== 'undefined' ? window.location.origin : '';
+    const urlBase = origenPublico();
 
     // Helper to render territory numbers as links
     const renderTerrLinks = (terrStr: string, terrIds: string[]) => {

@@ -18,7 +18,7 @@ export function BottomNavPage({ children, className, contentClassName }: BottomN
   const hasBottomNav = isMobile || (!user && (isTablet || !isMobile));
 
   const containerStyle: CSSProperties = hasBottomNav
-    ? { height: "calc(100dvh - 4rem - env(safe-area-inset-bottom))" }
+    ? { height: "calc(100dvh - 4rem - env(safe-area-inset-bottom) - var(--area-superior, 0px))" }
     : { minHeight: "100dvh" };
 
   return (

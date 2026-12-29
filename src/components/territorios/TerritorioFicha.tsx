@@ -18,6 +18,7 @@ import { generarImagenFicha, compartirImagen } from "@/lib/compartirFichaImagen"
 import { useToast } from "@/hooks/use-toast";
 import { recordarVolverTrasLogin } from "@/lib/volverTrasLogin";
 import { useCongregacion } from "@/contexts/CongregacionContext";
+import { origenPublico } from "@/lib/appNativa";
 
 /** Logo de WhatsApp (lucide no trae uno de marca). */
 function IconoWhatsApp({ className }: { className?: string }) {
@@ -199,8 +200,8 @@ export function TerritorioFicha({
     setCompartiendo(true);
     const codigo = congregacionActual?.codigo_publico;
     const enlaceRegistro = codigo
-      ? `${window.location.origin}/t/${codigo}/${encodeURIComponent(territorio.numero)}`
-      : `${window.location.origin}/territorio/${territorio.id}`;
+      ? `${origenPublico()}/t/${codigo}/${encodeURIComponent(territorio.numero)}`
+      : `${origenPublico()}/territorio/${territorio.id}`;
     try {
       const blob = await generarImagenFicha({
         numero: territorio.numero,

@@ -42,6 +42,7 @@ import { toast } from "sonner";
 import { ColorSelector } from "@/components/congregaciones/ColorSelector";
 import { SolicitudesPendientes } from "@/components/congregaciones/SolicitudesPendientes";
 import { getColorTheme } from "@/lib/congregation-colors";
+import { origenPublico } from "@/lib/appNativa";
 
 interface UsuarioCongregacion {
   id: string;
@@ -110,7 +111,7 @@ export default function Congregaciones() {
 
 
   const buildAuthUrl = (slug: string) => {
-    const url = new URL("/auth", window.location.origin);
+    const url = new URL("/auth", origenPublico());
     url.searchParams.set("slug", slug);
     return url.toString();
   };

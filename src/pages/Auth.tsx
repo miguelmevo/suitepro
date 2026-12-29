@@ -42,7 +42,7 @@ import { CampoTelefono } from "@/components/shared/CampoTelefono";
 import { errorTelefono } from "@/lib/telefono";
 import { useToast } from "@/hooks/use-toast";
 import { WhatsAppAyuda } from "@/components/shared/WhatsAppAyuda";
-import { Capacitor } from "@capacitor/core";
+import { esApp, origenPublico } from "@/lib/appNativa";
 import { cn } from "@/lib/utils";
 import { applyColorTheme, resetColorTheme } from "@/lib/congregation-colors";
 import { consentimientoObligatorioEfectivo } from "@/lib/consentimiento";
@@ -84,7 +84,6 @@ const signUpSchema = z.object({
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 // La app instalada muestra el acceso a pantalla completa; la web sigue igual.
-const esApp = Capacitor.isNativePlatform();
 const CAMPOS_APP = "[&_input]:h-12 [&_input]:rounded-xl [&_input]:text-base [&_button[type=submit]]:h-12 [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:text-base [&_button[type=submit]]:font-semibold";
 
 export default function Auth() {
@@ -547,7 +546,7 @@ export default function Auth() {
     <div
       className={cn(
         esApp
-          ? "flex min-h-[100dvh] flex-col items-center bg-background px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(3rem+env(safe-area-inset-top))]"
+          ? "flex min-h-[calc(100dvh-var(--area-superior))] flex-col items-center bg-background px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-12"
           : "min-h-screen flex items-center justify-center bg-gradient-to-b from-secondary to-muted p-4",
       )}
     >
@@ -947,7 +946,7 @@ export default function Auth() {
                           {congregacionNombre && congregacionNombre.length >= 2 && !nombreDuplicado && (
                             <div className="text-xs text-muted-foreground bg-muted/50 p-2 rounded">
                               Después de crear la congregación se generará una URL pública corta para compartir
-                              (ej: <span className="text-primary font-mono">{`${window.location.origin}/?c=XXXXXXXX`}</span>).
+                              (ej: <span className="text-primary font-mono">{`${origenPublico()}/?c=XXXXXXXX`}</span>).
                               La podrás copiar desde el panel principal.
                             </div>
                           )}

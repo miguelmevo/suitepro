@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { origenPublico } from "@/lib/appNativa";
 
 export type AppRole = "admin" | "editor" | "user" | "super_admin" | "viewer" | "sservicio" | "srpublica" | "svministerio" | "saservicio";
 
@@ -137,7 +138,7 @@ export function useAuth() {
     nombre: string,
     apellido: string
   ) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = `${origenPublico()}/`;
 
     const { data, error } = await supabase.auth.signUp({
       email,
