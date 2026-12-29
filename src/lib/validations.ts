@@ -9,7 +9,7 @@ export const passwordSchema = z
 export const emailSchema = z
   .string()
   .trim()
-  .email("Ingresa un correo electrónico válido")
+  .email("Ingresa un correo válido")
   .max(255, "El correo es demasiado largo");
 
 export const nombreSchema = z
