@@ -35,6 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { CodigoRecuperacion } from "@/components/auth/CodigoRecuperacion";
 import iconoApp from "@/assets/icono-app.png";
 import { Loader2, Globe, Check, AlertCircle, Building2, ArrowLeft } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -284,11 +285,14 @@ export default function Auth() {
     if (!error) return;
   };
 
+  // En la app: correo al que se envió el código (muestra la pantalla para escribirlo).
+  const [correoCodigo, setCorreoCodigo] = useState("");
+
   const handleResetPassword = async (data: ResetPasswordFormData) => {
     setIsSubmitting(true);
     try {
       const { error } = await supabase.functions.invoke("forgot-password", {
-        body: { email: data.email },
+        body: { email: data.email, conCodigo: esApp },
       });
 
       if (error) {
@@ -297,6 +301,8 @@ export default function Auth() {
           description: "No se pudo enviar el correo. Intenta nuevamente.",
           variant: "destructive",
         });
+      } else if (esApp) {
+        setCorreoCodigo(data.email);
       } else {
         toast({
           title: "Correo enviado",
@@ -659,13 +665,22 @@ export default function Auth() {
 
             {/* ===== TAB: RESET PASSWORD ===== */}
             <TabsContent value="reset" className="mt-4">
+              {esApp && correoCodigo ? (
+                <CodigoRecuperacion
+                  email={correoCodigo}
+                  onReenviar={async () => {
+                    await supabase.functions.invoke("forgot-password", { body: { email: correoCodigo, conCodigo: true } });
+                  }}
+                  onVolver={() => setCorreoCodigo("")}
+                />
+              ) : (
               <Form {...resetPasswordForm}>
                 <form
                   onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)}
                   className="space-y-4"
                 >
                   <p className="text-sm text-muted-foreground text-center mb-4">
-                    Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
+                    Ingresa tu correo electrónico y te enviaremos {esApp ? "un código" : "un enlace"} para restablecer tu contraseña.
                   </p>
                   <FormField
                     control={resetPasswordForm.control}
@@ -695,7 +710,7 @@ export default function Auth() {
                         Enviando...
                       </>
                     ) : (
-                      "Enviar enlace"
+                      esApp ? "Enviar código" : "Enviar enlace"
                     )}
                   </Button>
                   <div className="text-center">
@@ -709,6 +724,7 @@ export default function Auth() {
                   </div>
                 </form>
               </Form>
+              )}
             </TabsContent>
 
             {/* ===== TAB: CREAR CUENTA ===== */}

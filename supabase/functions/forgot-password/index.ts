@@ -16,7 +16,8 @@ serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email } = await req.json();
+    // conCodigo: la app instalada pide un código para escribirlo dentro de la app.
+    const { email, conCodigo } = await req.json();
     if (!email) {
       return new Response(
         JSON.stringify({ error: "Email requerido" }),
@@ -57,6 +58,7 @@ serve(async (req: Request): Promise<Response> => {
     // Send branded email via Resend
     if (RESEND_API_KEY && linkData?.properties?.action_link) {
       const resetUrl = linkData.properties.action_link;
+      const codigo = conCodigo ? linkData.properties.email_otp : null;
       const nombre = profile?.nombre || "";
       const apellido = profile?.apellido || "";
       const saludo = nombre ? `${nombre} ${apellido}`.trim() : "Usuario";
@@ -86,21 +88,29 @@ serve(async (req: Request): Promise<Response> => {
                   Hola <strong>${saludo}</strong>,
                 </p>
                 <p style="color: #475569; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
-                  Recibimos una solicitud para restablecer tu contraseña. Haz clic en el botón de abajo para crear una nueva contraseña:
+                  Recibimos una solicitud para restablecer tu contraseña. ${codigo
+                    ? "Escribe este código en la aplicación:"
+                    : "Haz clic en el botón de abajo para crear una nueva contraseña:"}
                 </p>
                 
+                ${codigo ? `
+                <div style="text-align: center; margin: 32px 0;">
+                  <span style="display: inline-block; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 28px; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1d4ed8;">${codigo}</span>
+                </div>
+                ` : `
                 <div style="text-align: center; margin: 32px 0;">
                   <a href="${resetUrl}" 
                      style="display: inline-block; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">
                     Cambiar Contraseña
                   </a>
                 </div>
+                `}
                 
                 <p style="color: #94a3b8; font-size: 13px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #f1f5f9;">
                   Si no solicitaste este cambio, puedes ignorar este correo. Tu contraseña actual seguirá funcionando.
                 </p>
                 <p style="color: #94a3b8; font-size: 12px; margin: 16px 0 0;">
-                  Este enlace expira en 24 horas.
+                  ${codigo ? "El código vence pronto y sirve una sola vez." : "Este enlace expira en 24 horas."}
                 </p>
               </div>
               
