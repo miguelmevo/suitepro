@@ -1,3 +1,4 @@
+import { compartirEnAndroid, esAppAndroid } from "@/lib/compartirAndroid";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
@@ -42,6 +43,14 @@ function BloquePrograma({ titulo, programa, siguiente }: BloqueProps) {
   // Se comparte el archivo (no un enlace: los PDF son privados).
   const compartir = async () => {
     if (!blob) return;
+    if (esAppAndroid) {
+      try {
+        await compartirEnAndroid(blob, nombreArchivo, { titulo: `${titulo} - ${programa.periodo}` });
+      } catch {
+        toast.error("No se pudo compartir el programa");
+      }
+      return;
+    }
     const archivo = new File([blob], nombreArchivo, { type: "application/pdf" });
     if (navigator.canShare?.({ files: [archivo] })) {
       try {

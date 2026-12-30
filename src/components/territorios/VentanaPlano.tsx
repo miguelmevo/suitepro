@@ -1,3 +1,4 @@
+import { compartirEnAndroid, esAppAndroid } from "@/lib/compartirAndroid";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,7 +36,8 @@ export function VentanaPlano({ url, open, onOpenChange }: Props) {
     if (!blob) return;
     const archivo = new File([blob], `Mapa_de_territorios.${extension}`, { type: blob.type });
     try {
-      await navigator.share({ files: [archivo], title: "Mapa de territorios" });
+      if (esAppAndroid) await compartirEnAndroid(blob, archivo.name, { titulo: "Mapa de territorios" });
+      else await navigator.share({ files: [archivo], title: "Mapa de territorios" });
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error("No se pudo compartir el mapa");
     }

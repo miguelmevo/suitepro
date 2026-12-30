@@ -1,3 +1,4 @@
+import { compartirEnAndroid, esAppAndroid } from "@/lib/compartirAndroid";
 import { descargarBlob } from "@/lib/pdfDesdeElemento";
 
 export type ResultadoCompartir = "compartido" | "descargado" | "cancelado";
@@ -339,6 +340,7 @@ export async function generarImagenFicha(d: DatosFichaImagen): Promise<Blob> {
  * el destinatario). Si el dispositivo no puede compartir archivos, la descarga.
  */
 export async function compartirImagen(blob: Blob, nombreArchivo: string, texto: string): Promise<ResultadoCompartir> {
+  if (esAppAndroid) return compartirEnAndroid(blob, `${nombreArchivo}.png`, { titulo: nombreArchivo, texto });
   const archivo = new File([blob], `${nombreArchivo}.png`, { type: "image/png" });
   if (navigator.canShare?.({ files: [archivo] })) {
     try {

@@ -1,3 +1,4 @@
+import { compartirEnAndroid, esAppAndroid } from "@/lib/compartirAndroid";
 import { horarioEnFecha, reunionDeSemana, type ConfigDiasReunion } from "@/lib/horario-reunion";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { addDays, format, parseISO } from "date-fns";
@@ -499,6 +500,14 @@ export function AsignacionesServicioSemanal({ publico = false, congregacionId: c
       const blob = await (await fetch(dataUrl)).blob();
       const fileName = `asignaciones-${format(date, "yyyy-MM-dd")}.png`;
       const file = new File([blob], fileName, { type: "image/png" });
+
+      if (esAppAndroid) {
+        await compartirEnAndroid(blob, fileName, {
+          titulo: "Asignaciones de Servicio",
+          texto: `Asignaciones del ${format(date, "EEEE d 'de' MMMM", { locale: es })}`,
+        });
+        return;
+      }
 
       const triggerDownload = () => {
         const a = document.createElement("a");
