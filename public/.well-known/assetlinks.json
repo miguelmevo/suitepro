@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.suitepro.app",
+      "sha256_cert_fingerprints": [
+        "6A:98:CC:68:8E:24:5A:31:B3:3B:5F:BD:EC:1D:26:2B:A0:39:C6:BB:27:C1:B9:F5:2F:7D:77:07:CD:00:60:6F"
+      ]
+    }
+  }
+]

@@ -154,7 +154,7 @@ function AppRoutes() {
       <Route path="/terminos" element={<PaginaLegal tipo="terminos" />} />
       
       <Route path="/auth" element={<Auth />} />
-      {/* Enlace del correo de recuperación; en el iPhone abre la app. */}
+      {/* Enlace del correo de recuperación; en el teléfono abre la app. */}
       <Route path="/recuperar" element={<Auth key="recuperar" />} />
       <Route path="/registro-exitoso" element={<RegistroExitoso />} />
 

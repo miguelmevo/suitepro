@@ -684,7 +684,7 @@ export default function Auth() {
             {/* ===== TAB: RESET PASSWORD ===== */}
             <TabsContent value="reset" className="mt-4">
               {/* Gmail y otros abren el enlace en su navegador: desde ahí se salta a la app. */}
-              {enlaceRecuperacion && !esApp && /iPhone|iPod/.test(navigator.userAgent) && (
+              {enlaceRecuperacion && !esApp && /iPhone|iPod|Android/.test(navigator.userAgent) && (
                 <div className="mb-4 space-y-2">
                   <Button asChild className="w-full">
                     <a href={`suitepro://recuperar${location.hash}`}>Abrir en la app SuitePro</a>

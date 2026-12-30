@@ -28,3 +28,8 @@
 - `npx cap sync ios` y **Archive** en Xcode (configuración Release, ícono azul). El botón ▶ usa Debug y muestra el ícono naranja.
 - Cuenta de prueba para Apple con datos ficticios (ya aprobada y que no sea administrador único).
 - Capturas, descripción, ficha de privacidad, clasificación por edad y correo de soporte.
+
+## Android
+- `public/.well-known/assetlinks.json` tiene la firma de PRUEBA (debug) del Mac. Antes de pasar a PRD, poner la firma de Google Play (y la de subida).
+- `google-services.json` va en `android/app/` y no se sube al repo (es público).
+- Secret `FIREBASE_SERVICE_ACCOUNT_JSON` ya cargado en DEV y PRD (30-dic-2026).
