@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { ConfirmarPublicacionDialog } from "@/components/programa/ConfirmarPublicacionDialog";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { CloudUpload, CloudOff, Upload, Loader2, FileText } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -45,22 +45,35 @@ interface PublicarProgramaModalProps {
   tipoProgramaId: string;
   tipoProgramaNombre: string;
   programaPublicado?: ProgramaPublicado | null;
+  /** Período que se está viendo en la pantalla: la ventana se abre en él. */
+  periodoPantalla: PeriodoPrograma;
+  inicioPantalla: Date;
+  finPantalla: Date;
 }
 
 export function PublicarProgramaModal({
   tipoProgramaId,
   tipoProgramaNombre,
   programaPublicado,
+  periodoPantalla,
+  inicioPantalla,
+  finPantalla,
 }: PublicarProgramaModalProps) {
   const [open, setOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [confirmarPublicar, setConfirmarPublicar] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
 
-  const hoy = new Date();
-  const [periodo, setPeriodo] = useState<PeriodoPrograma>("mensual");
-  const [fechaInicio, setFechaInicio] = useState<Date>(startOfMonth(hoy));
-  const [fechaFin, setFechaFin] = useState<Date>(endOfMonth(hoy));
+  const [periodo, setPeriodo] = useState<PeriodoPrograma>(periodoPantalla);
+  const [fechaInicio, setFechaInicio] = useState<Date>(inicioPantalla);
+  const [fechaFin, setFechaFin] = useState<Date>(finPantalla);
+
+  const abrir = () => {
+    setPeriodo(periodoPantalla);
+    setFechaInicio(inicioPantalla);
+    setFechaFin(finPantalla);
+    setOpen(true);
+  };
 
   const fechaInicioStr = format(fechaInicio, "yyyy-MM-dd");
   const fechaFinStr = format(fechaFin, "yyyy-MM-dd");
@@ -203,7 +216,7 @@ export function PublicarProgramaModal({
               variant="outline"
               size="icon"
               className="bg-green-600 border-green-600 hover:bg-green-700 hover:text-white text-white md:w-auto md:px-3 md:gap-2"
-              onClick={() => setOpen(true)}
+              onClick={abrir}
               aria-label={programaPublicado ? "Actualizar publicación" : "Publicar programa"}
             >
               <CloudUpload className="h-4 w-4" />

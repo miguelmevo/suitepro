@@ -304,6 +304,9 @@ export default function ProgramaMensual() {
                 tipoProgramaId="predicacion"
                 tipoProgramaNombre="Programa de Predicación"
                 programaPublicado={programaPublicado}
+                periodoPantalla={periodo}
+                inicioPantalla={fechaInicio}
+                finPantalla={fechaFin}
               />
             )}
             {puedeCerrarPredicacion && !bloqueadoPorDia20 && (
@@ -314,7 +317,7 @@ export default function ProgramaMensual() {
                 onReabrir={() => programaPublicado && reabrirPrograma.mutate(programaPublicado.id)}
                 isPendingCerrar={cerrarPrograma.isPending}
                 isPendingReabrir={reabrirPrograma.isPending}
-                onPublicarPrimero={() => {}}
+                onPublicarPrimero={() => toast({ title: "Primero publica el programa para poder cerrarlo", variant: "destructive" })}
                 canReopen={puedeCerrarPredicacion}
               />
             )}
