@@ -12,7 +12,7 @@
 - [ ] **Authentication → Providers → Email → Email OTP Length = 6** (lo cambia Miguel). La app dibuja 6 casillas: con otro largo el código no cabe.
 - [ ] Secrets de notificaciones (los carga Miguel):
   `supabase secrets set --project-ref gjgudujupgbcuqfqncmw APNS_TEAM_ID=BQ9L944WP5 APNS_KEY_ID=DDPJ32GJ2Z APNS_KEY_P8="$(cat ~/.suitepro-keys/AuthKey_DDPJ32GJ2Z.p8)"`
-- [ ] Desplegar `forgot-password` y `notificar-categoria`.
+- [ ] Desplegar `forgot-password`, `notificar-categoria` y `avisar-programa-publicado` (aviso corto de programa publicado).
 - [ ] Confirmar que existen `device_tokens`, `notificacion_preferencias` y el secreto `cron_secret_notificaciones`.
 
 ## 3. Verificar después
