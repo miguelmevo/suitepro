@@ -15,6 +15,7 @@
 - [ ] Desplegar `forgot-password`, `notificar-categoria` y `avisar-programa-publicado` (aviso corto de programa publicado).
 - [ ] Aplicar `20261229140000_aviso_mensual_asignaciones.sql` cambiando la URL de la función a la de PRD (`gjgudujupgbcuqfqncmw`).
 - [ ] Aplicar `20261229150000_recordatorio_al_mediodia.sql` y desplegar `recordatorio-predicacion` y `recordatorio-asignaciones-diario`.
+- [ ] Aplicar `20261229160000_aviso_capitan_aparte.sql` (antes de desplegar `recordatorio-predicacion`).
 - [ ] Confirmar que existen `device_tokens`, `notificacion_preferencias` y el secreto `cron_secret_notificaciones`.
 
 ## 3. Verificar después

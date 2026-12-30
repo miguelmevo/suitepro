@@ -50,10 +50,10 @@ export function usePushNotifications(userId: string | undefined) {
         },
         { onConflict: "token" }
       );
-      // En la app los avisos vienen activados. Solo se crean las categorías que la
+      // En la app los avisos vienen activados (salvo los marcados apagados). Solo se crean las categorías que la
       // persona nunca ha tocado: lo que haya apagado se respeta.
       const { error } = await supabase.from("notificacion_preferencias").upsert(
-        CATEGORIAS_NOTIFICACION.map((c) => ({ user_id: userId, categoria: c.value, activo: true })),
+        CATEGORIAS_NOTIFICACION.filter((c) => !c.apagadaPorDefecto).map((c) => ({ user_id: userId, categoria: c.value, activo: true })),
         { onConflict: "user_id,categoria", ignoreDuplicates: true }
       );
       if (error) console.error("[push] No se activaron las categorías:", error);

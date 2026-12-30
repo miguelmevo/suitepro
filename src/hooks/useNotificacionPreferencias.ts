@@ -3,16 +3,29 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type CategoriaNotificacion =
   | "predicacion_recordatorio"
+  | "predicacion_capitan"
   | "predicacion_programa"
   | "vida_ministerio"
   | "servicio"
   | "eventos";
 
-export const CATEGORIAS_NOTIFICACION: { value: CategoriaNotificacion; label: string; descripcion: string }[] = [
+export const CATEGORIAS_NOTIFICACION: {
+  value: CategoriaNotificacion;
+  label: string;
+  descripcion: string;
+  /** En la app viene apagada: cada uno la activa si la quiere. */
+  apagadaPorDefecto?: boolean;
+}[] = [
   {
     value: "predicacion_recordatorio",
-    label: "Predicación: recordatorio de asignación",
-    descripcion: "A las 19:00 del día anterior, las salidas de mañana. Si eres capitán, recibes además tu propio aviso y otro 1 hora antes",
+    label: "Predicación: salidas de mañana",
+    descripcion: "A las 19:00 del día anterior, las salidas de mañana con hora, lugar, territorio y capitán",
+    apagadaPorDefecto: true,
+  },
+  {
+    value: "predicacion_capitan",
+    label: "Predicación: cuando eres capitán",
+    descripcion: "Aviso el día anterior a las 19:00 y 1 hora antes de tu salida",
   },
   {
     value: "predicacion_programa",
