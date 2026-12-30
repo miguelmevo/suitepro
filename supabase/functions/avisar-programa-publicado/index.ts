@@ -1,5 +1,5 @@
-// Avisa que un programa publicado ya es visible y, a cada persona, cuáles son sus
-// asignaciones en él. Un programa publicado del mes siguiente no es visible hasta el día
+// Avisa que un programa publicado ya es visible y, a quien tiene asignaciones en él,
+// que las revise (sin detallarlas: se consultan en la aplicación). Un programa publicado del mes siguiente no es visible hasta el día
 // de "publicación anticipada" configurado, así que el aviso se envía recién ese día
 // (la tarea diaria revisa los pendientes). Cada programa se avisa una sola vez
 // (programas_publicados.aviso_enviado_at).
@@ -22,6 +22,12 @@ const CATEGORIA_POR_TIPO: Record<string, string> = {
   asignaciones_servicio: "servicio",
   reunion_publica: "servicio",
 };
+const NOMBRE_PROGRAMA: Record<string, string> = {
+  predicacion: "Predicación",
+  vida_ministerio: "Vida y Ministerio",
+  asignaciones_servicio: "Asignaciones de Servicio",
+  reunion_publica: "Reunión Pública",
+};
 // programa_tipo con que se guarda "publicacion_anticipada" en configuracion_sistema
 const CONFIG_POR_TIPO: Record<string, string> = {
   predicacion: "predicacion",
@@ -40,13 +46,6 @@ const TIPOS_SERVICIO: Record<string, string> = {
 };
 
 type Item = { fecha: string; tipo: string };
-
-function diaTexto(fechaISO: string): string {
-  const t = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", timeZone: "UTC" }).format(
-    new Date(fechaISO + "T12:00:00Z"),
-  );
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
 
 async function notificar(payload: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/notificar-categoria`, {
@@ -141,34 +140,35 @@ serve(async (req: Request): Promise<Response> => {
         });
       }
 
-      const conAviso = new Set<string>();
+      const conAsignaciones = new Set<string>();
       for (const [pid, items] of itemsPorParticipante) {
         const uid = userDe.get(pid);
-        if (!uid || items.length === 0) continue;
-        conAviso.add(uid);
-        const ordenados = [...items].sort((a, b) => a.fecha.localeCompare(b.fecha));
-        const lista = ordenados.slice(0, 6).map((i) => `${diaTexto(i.fecha)}: ${i.tipo}`);
-        const resto = ordenados.length - lista.length;
-        const personal = {
-          userIds: [uid],
-          categoria,
-          title: `Tus asignaciones de ${prog.periodo}`,
-          body: lista.join(" · ") + (resto > 0 ? ` · y ${resto} más` : ""),
-        };
-        if (dryRun) plan.push({ ...personal, userIds: undefined, participante: pid });
-        else await notificar(personal);
+        if (uid && items.length > 0) conAsignaciones.add(uid);
       }
 
-      // Aviso general para quienes no tienen asignaciones en este programa.
+      // Primero, a toda la congregación: se publicó el programa.
       const general = {
         congregacionId: prog.congregacion_id,
         categoria,
         title: "Nuevo programa publicado",
-        body: "Se publicó el programa: " + prog.periodo,
-        excluirUserIds: [...conAviso],
+        body: `Se acaba de publicar el programa de ${NOMBRE_PROGRAMA[prog.tipo_programa as string]} (${prog.periodo}).`,
       };
-      if (dryRun) plan.push({ general: true, categoria, title: general.title, body: general.body, excluidos: conAviso.size });
-      else await notificar(general);
+      // Después, solo a quienes tienen asignaciones en él.
+      const revisar = {
+        userIds: [...conAsignaciones],
+        categoria,
+        title: "Tus asignaciones",
+        body: `Revisa tus asignaciones para ${prog.periodo}.`,
+      };
+      if (dryRun) {
+        plan.push(
+          { para: "congregación", categoria, title: general.title, body: general.body },
+          { para: "con asignaciones", cuentas: conAsignaciones.size, title: revisar.title, body: revisar.body },
+        );
+      } else {
+        await notificar(general);
+        if (conAsignaciones.size > 0) await notificar(revisar);
+      }
       avisados++;
     }
 
