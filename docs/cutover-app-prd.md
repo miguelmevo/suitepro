@@ -1,6 +1,6 @@
 # Cutover: app iOS a PRD
 
-**Estado:** nada de la app está en PRD. Se pasa solo cuando Miguel diga "pasar a PRD".
+**Estado:** web, base de datos y funciones pasadas a PRD el 29-dic-2026 (commits a437eb4a..9a13e0a5). Pendiente: probar en PRD y la versión para la tienda.
 
 ## 1. Código
 - Cherry-pick a `main` de los commits desde `a437eb4a` hasta la punta de `develop` (`git log --oneline a437eb4a~1..develop`).
@@ -9,17 +9,17 @@
 - También cambia la web de PRD: ícono nuevo, avisos del inicio de sesión, rojo más claro en modo oscuro y página `/recuperar`.
 
 ## 2. Supabase PRD (`gjgudujupgbcuqfqncmw`)
-- [ ] **Authentication → Providers → Email → Email OTP Length = 6** (lo cambia Miguel). La app dibuja 6 casillas: con otro largo el código no cabe.
-- [ ] Secrets de notificaciones (los carga Miguel):
+- [x] **Authentication → Providers → Email → Email OTP Length = 6** (lo cambia Miguel). La app dibuja 6 casillas: con otro largo el código no cabe.
+- [x] Secrets de notificaciones (los carga Miguel):
   `supabase secrets set --project-ref gjgudujupgbcuqfqncmw APNS_TEAM_ID=BQ9L944WP5 APNS_KEY_ID=DDPJ32GJ2Z APNS_KEY_P8="$(cat ~/.suitepro-keys/AuthKey_DDPJ32GJ2Z.p8)"`
-- [ ] Desplegar `forgot-password`, `notificar-categoria` y `avisar-programa-publicado` (aviso corto de programa publicado).
-- [ ] Aplicar `20261229140000_aviso_mensual_asignaciones.sql` cambiando la URL de la función a la de PRD (`gjgudujupgbcuqfqncmw`).
-- [ ] Aplicar `20261229150000_recordatorio_al_mediodia.sql` y desplegar `recordatorio-predicacion` y `recordatorio-asignaciones-diario`.
-- [ ] Aplicar `20261229160000_aviso_capitan_aparte.sql` (antes de desplegar `recordatorio-predicacion`).
-- [ ] Confirmar que existen `device_tokens`, `notificacion_preferencias` y el secreto `cron_secret_notificaciones`.
+- [x] Desplegar `forgot-password`, `notificar-categoria` y `avisar-programa-publicado` (aviso corto de programa publicado).
+- [x] Aplicar `20261229140000_aviso_mensual_asignaciones.sql` cambiando la URL de la función a la de PRD (`gjgudujupgbcuqfqncmw`).
+- [x] Aplicar `20261229150000_recordatorio_al_mediodia.sql` y desplegar `recordatorio-predicacion` y `recordatorio-asignaciones-diario`.
+- [x] Aplicar `20261229160000_aviso_capitan_aparte.sql` (antes de desplegar `recordatorio-predicacion`).
+- [x] Confirmar que existen `device_tokens`, `notificacion_preferencias` y el secreto `cron_secret_notificaciones`.
 
 ## 3. Verificar después
-- [ ] `https://www.suitepro.org/.well-known/apple-app-site-association` responde 200 en JSON.
+- [x] `https://www.suitepro.org/.well-known/apple-app-site-association` responde 200 en JSON.
 - [ ] Recuperar contraseña con un correo real: código de 6, botón desde Mail y desde Gmail.
 - [ ] Una notificación de prueba llega al iPhone.
 
