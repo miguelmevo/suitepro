@@ -4,7 +4,8 @@
 //     ese día (la tarea diaria revisa los pendientes). Cada programa se avisa una sola vez
 //     (programas_publicados.aviso_enviado_at).
 //  2. El último día de cada mes ({ resumenMensual: true }): "revisa tus asignaciones" del mes
-//     que comienza, una sola vez y solo a quien tenga alguna.
+//     que comienza, una sola vez y solo a quien tenga alguna. Cuenta todo programa
+//     publicado de ese mes, aunque la publicación anticipada no esté activada.
 import { fechaReunion } from "../_shared/horario-reunion.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.87.0";
@@ -95,7 +96,6 @@ async function resumenMensual(sb: any, hoy: string, dryRun: boolean, mesPrueba?:
   const porCongregacion = new Map<string, any[]>();
   for (const prog of programas ?? []) {
     if (!CATEGORIA_POR_TIPO[prog.tipo_programa as string]) continue;
-    if (!dryRun && !(await esVisible(sb, prog, hoy))) continue;
     porCongregacion.set(prog.congregacion_id, [...(porCongregacion.get(prog.congregacion_id) ?? []), prog]);
   }
 
