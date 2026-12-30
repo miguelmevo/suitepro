@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { supabase } from "@/integrations/supabase/client";
+import { CATEGORIAS_NOTIFICACION } from "@/hooks/useNotificacionPreferencias";
 
 const CLAVE_TOKEN = "push-token";
 
@@ -19,6 +21,8 @@ export async function olvidarDispositivo() {
  * token FCM/APNs y lo guarda en device_tokens ligado al usuario logueado.
  */
 export function usePushNotifications(userId: string | undefined) {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
     if (!userId || !Capacitor.isNativePlatform()) return;
 
@@ -46,6 +50,14 @@ export function usePushNotifications(userId: string | undefined) {
         },
         { onConflict: "token" }
       );
+      // En la app los avisos vienen activados. Solo se crean las categorías que la
+      // persona nunca ha tocado: lo que haya apagado se respeta.
+      const { error } = await supabase.from("notificacion_preferencias").upsert(
+        CATEGORIAS_NOTIFICACION.map((c) => ({ user_id: userId, categoria: c.value, activo: true })),
+        { onConflict: "user_id,categoria", ignoreDuplicates: true }
+      );
+      if (error) console.error("[push] No se activaron las categorías:", error);
+      else queryClient.invalidateQueries({ queryKey: ["notificacion-preferencias", userId] });
     });
 
     const onError = PushNotifications.addListener("registrationError", (err) => {
@@ -59,5 +71,5 @@ export function usePushNotifications(userId: string | undefined) {
       onRegistration.then((h) => h.remove());
       onError.then((h) => h.remove());
     };
-  }, [userId]);
+  }, [userId, queryClient]);
 }

@@ -26,7 +26,7 @@ export const CATEGORIAS_NOTIFICACION: { value: CategoriaNotificacion; label: str
   },
   {
     value: "servicio",
-    label: "Asignaciones de Servicio",
+    label: "Servicio y Reunión Pública",
     descripcion: "Recordatorio el día de tu asignación y cuando se publique el programa",
   },
   {
@@ -52,7 +52,8 @@ export function useNotificacionPreferencias(userId: string | undefined) {
     enabled: !!userId,
   });
 
-  // Opt-in: sin preferencia guardada, la categoría se considera desactivada.
+  // Sin preferencia guardada, la categoría se considera desactivada (la app nativa
+  // las crea activadas al registrar el teléfono).
   const activoPara = (categoria: CategoriaNotificacion) =>
     preferencias?.find((p) => p.categoria === categoria)?.activo ?? false;
 
