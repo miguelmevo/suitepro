@@ -12,7 +12,7 @@ export const CATEGORIAS_NOTIFICACION: { value: CategoriaNotificacion; label: str
   {
     value: "predicacion_recordatorio",
     label: "Predicación: recordatorio de asignación",
-    descripcion: "Resumen a las 19:00 del día anterior con las salidas de mañana y aviso 1 hora antes de cada salida (hora, lugar de encuentro, territorio y capitán)",
+    descripcion: "A las 19:00 del día anterior, las salidas de mañana. Si eres capitán, recibes además tu propio aviso y otro 1 hora antes",
   },
   {
     value: "predicacion_programa",

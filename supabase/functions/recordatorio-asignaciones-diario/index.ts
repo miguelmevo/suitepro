@@ -11,6 +11,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
 
+// Avisa el mismo día de la reunión, al mediodía de Chile, a quien tiene una parte en
+// Vida y Ministerio, en la Reunión Pública o una asignación de servicio (incluidos aseo
+// y hospitalidad, también cuando se asignan a un grupo completo).
+
 /** Recorre un objeto/array de asignaciones y junta todo valor de un campo
  * que termine en "_id" salvo los identificadores propios de la fila
  * (id, congregacion_id, capitan_id ya se procesa aparte donde aplica). */
@@ -67,8 +71,21 @@ serve(async (req: Request): Promise<Response> => {
       auth: { persistSession: false },
     });
 
+    // La tarea corre a las 15:00 y 16:00 UTC; solo actúa en la que corresponde a las 12:00 en
+    // Chile (según haya o no horario de verano). El modo prueba no mira la hora ni envía.
+    const { dryRun, fecha } = await req.json().catch(() => ({ dryRun: false }));
+    const hora = Number(
+      new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santiago", hour: "2-digit", hourCycle: "h23" }).format(new Date()),
+    );
+    if (!dryRun && hora !== 12) {
+      return new Response(JSON.stringify({ omitido: "no_es_mediodia" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     // Fecha de hoy en horario de Chile (America/Santiago).
-    const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+    const hoy = (dryRun && fecha) || new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
 
     const { data: congregaciones } = await serviceClient.from("congregaciones").select("id, nombre");
 
@@ -79,7 +96,7 @@ serve(async (req: Request): Promise<Response> => {
       const [{ data: participantes }, { data: membresiasActivas }] = await Promise.all([
         serviceClient
           .from("participantes")
-          .select("id, user_id")
+          .select("id, user_id, grupo_predicacion_id")
           .eq("congregacion_id", cong.id)
           .eq("activo", true)
           .not("user_id", "is", null),
@@ -127,26 +144,31 @@ serve(async (req: Request): Promise<Response> => {
         }
       }
       const usuariosVym = resolver(idsVym);
-      if (usuariosVym.length > 0) {
+      if (usuariosVym.length > 0 && !dryRun) {
         await notificarCategoria(
           "vida_ministerio",
           usuariosVym,
           "Tienes una asignación en Vida y Ministerio hoy",
           "Revisa tu parte del programa de hoy en Vida y Ministerio."
         );
-        totalVidaMinisterio += usuariosVym.length;
       }
+      totalVidaMinisterio += usuariosVym.length;
 
       // --- Servicio: asignaciones_servicio + roles de Reunión Pública de hoy ---
       const idsServicio = new Set<string>();
 
       const { data: asigServicio } = await serviceClient
-        .from("asignaciones_servicio")
-        .select("participante_id")
+        .from("programa_asignaciones_servicio")
+        .select("participante_id, grupo_predicacion_id")
         .eq("congregacion_id", cong.id)
-        .eq("fecha", hoy)
-        .not("participante_id", "is", null);
-      (asigServicio ?? []).forEach((a) => idsServicio.add(a.participante_id as string));
+        .eq("activo", true)
+        .eq("fecha", hoy);
+      for (const a of asigServicio ?? []) {
+        if (a.participante_id) idsServicio.add(a.participante_id as string);
+        else if (a.grupo_predicacion_id) {
+          for (const p of participantes ?? []) if (p.grupo_predicacion_id === a.grupo_predicacion_id) idsServicio.add(p.id);
+        }
+      }
 
       const { data: reunionPublica } = await serviceClient
         .from("programa_reunion_publica")
@@ -159,15 +181,15 @@ serve(async (req: Request): Promise<Response> => {
       }
 
       const usuariosServicio = resolver(idsServicio);
-      if (usuariosServicio.length > 0) {
+      if (usuariosServicio.length > 0 && !dryRun) {
         await notificarCategoria(
           "servicio",
           usuariosServicio,
           "Tienes una asignación de servicio hoy",
           "Hoy te corresponde una asignación de servicio en la reunión."
         );
-        totalServicio += usuariosServicio.length;
       }
+      totalServicio += usuariosServicio.length;
     }
 
     return new Response(

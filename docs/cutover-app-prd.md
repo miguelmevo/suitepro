@@ -14,6 +14,7 @@
   `supabase secrets set --project-ref gjgudujupgbcuqfqncmw APNS_TEAM_ID=BQ9L944WP5 APNS_KEY_ID=DDPJ32GJ2Z APNS_KEY_P8="$(cat ~/.suitepro-keys/AuthKey_DDPJ32GJ2Z.p8)"`
 - [ ] Desplegar `forgot-password`, `notificar-categoria` y `avisar-programa-publicado` (aviso corto de programa publicado).
 - [ ] Aplicar `20261229140000_aviso_mensual_asignaciones.sql` cambiando la URL de la función a la de PRD (`gjgudujupgbcuqfqncmw`).
+- [ ] Aplicar `20261229150000_recordatorio_al_mediodia.sql` y desplegar `recordatorio-predicacion` y `recordatorio-asignaciones-diario`.
 - [ ] Confirmar que existen `device_tokens`, `notificacion_preferencias` y el secreto `cron_secret_notificaciones`.
 
 ## 3. Verificar después
