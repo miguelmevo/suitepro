@@ -1,8 +1,10 @@
-// Avisa que un programa publicado ya es visible y, a quien tiene asignaciones en él,
-// que las revise (sin detallarlas: se consultan en la aplicación). Un programa publicado del mes siguiente no es visible hasta el día
-// de "publicación anticipada" configurado, así que el aviso se envía recién ese día
-// (la tarea diaria revisa los pendientes). Cada programa se avisa una sola vez
-// (programas_publicados.aviso_enviado_at).
+// Dos avisos sobre los programas publicados:
+//  1. Al hacerse visible un programa: "se acaba de publicar". Un programa del mes siguiente no
+//     es visible hasta el día de "publicación anticipada" configurado, así que se avisa recién
+//     ese día (la tarea diaria revisa los pendientes). Cada programa se avisa una sola vez
+//     (programas_publicados.aviso_enviado_at).
+//  2. El último día de cada mes ({ resumenMensual: true }): "revisa tus asignaciones" del mes
+//     que comienza, una sola vez y solo a quien tenga alguna.
 import { fechaReunion } from "../_shared/horario-reunion.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.87.0";
@@ -47,6 +49,115 @@ const TIPOS_SERVICIO: Record<string, string> = {
 
 type Item = { fecha: string; tipo: string };
 
+const json = (cuerpo: unknown, status = 200) =>
+  new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json", ...corsHeaders } });
+
+// ¿Ya es visible? El mes en curso (o anterior) sí; el siguiente, desde el día configurado.
+async function esVisible(sb: any, prog: any, hoy: string): Promise<boolean> {
+  if ((prog.fecha_inicio as string).slice(0, 7) <= hoy.slice(0, 7)) return true;
+  const { data: cfg } = await sb
+    .from("configuracion_sistema")
+    .select("valor")
+    .eq("congregacion_id", prog.congregacion_id)
+    .eq("programa_tipo", CONFIG_POR_TIPO[prog.tipo_programa as string])
+    .eq("clave", "publicacion_anticipada")
+    .maybeSingle();
+  const v = cfg?.valor as { activo?: boolean; dia?: number } | undefined;
+  return !!v?.activo && Number(hoy.slice(8, 10)) >= (v.dia ?? 99);
+}
+
+// Aviso del último día del mes (desde las 19:00 de Chile). En modo prueba no mira la fecha
+// ni envía nada, y permite elegir el mes.
+async function resumenMensual(sb: any, hoy: string, dryRun: boolean, mesPrueba?: string) {
+  const manana = new Date(hoy + "T12:00:00Z");
+  manana.setUTCDate(manana.getUTCDate() + 1);
+  const hora = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santiago", hour: "2-digit", hourCycle: "h23" }).format(new Date()),
+  );
+  if (!dryRun && (manana.getUTCDate() !== 1 || hora < 19)) return { hoy, mes: null, enviados: 0 };
+
+  const mes = dryRun && mesPrueba ? mesPrueba : manana.toISOString().slice(0, 7);
+  const inicio = new Date(mes + "-01T12:00:00Z");
+  const fin = new Date(inicio);
+  fin.setUTCMonth(fin.getUTCMonth() + 1);
+  const periodo = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(inicio)
+    .replace(" de ", " ");
+
+  const { data: programas, error } = await sb
+    .from("programas_publicados")
+    .select("id, congregacion_id, tipo_programa, fecha_inicio, fecha_fin")
+    .eq("activo", true)
+    .gte("fecha_inicio", mes + "-01")
+    .lt("fecha_inicio", fin.toISOString().slice(0, 10));
+  if (error) throw error;
+
+  const porCongregacion = new Map<string, any[]>();
+  for (const prog of programas ?? []) {
+    if (!CATEGORIA_POR_TIPO[prog.tipo_programa as string]) continue;
+    if (!dryRun && !(await esVisible(sb, prog, hoy))) continue;
+    porCongregacion.set(prog.congregacion_id, [...(porCongregacion.get(prog.congregacion_id) ?? []), prog]);
+  }
+
+  let enviados = 0;
+  const plan: unknown[] = [];
+  for (const [congregacionId, lista] of porCongregacion) {
+    const [{ data: participantes }, { data: membresias }] = await Promise.all([
+      sb.from("participantes").select("id, user_id").eq("congregacion_id", congregacionId).eq("activo", true).not("user_id", "is", null),
+      sb.from("usuarios_congregacion").select("user_id").eq("congregacion_id", congregacionId).eq("activo", true),
+    ]);
+    const cuentasActivas = new Set((membresias ?? []).map((m: any) => m.user_id));
+    const userDe = new Map<string, string>(
+      (participantes ?? []).filter((p: any) => cuentasActivas.has(p.user_id)).map((p: any) => [p.id, p.user_id]),
+    );
+
+    // usuario -> tipos de aviso de los programas en los que tiene asignaciones
+    const categoriasDe = new Map<string, Set<string>>();
+    for (const prog of lista) {
+      for (const pid of (await asignacionesDelPrograma(sb, prog)).keys()) {
+        const uid = userDe.get(pid);
+        if (!uid) continue;
+        const cats = categoriasDe.get(uid) ?? new Set<string>();
+        cats.add(CATEGORIA_POR_TIPO[prog.tipo_programa as string]);
+        categoriasDe.set(uid, cats);
+      }
+    }
+    if (categoriasDe.size === 0) continue;
+
+    // Un solo aviso por persona: se envía con la primera de esas categorías que tenga activada.
+    const { data: prefs } = await sb
+      .from("notificacion_preferencias")
+      .select("user_id, categoria")
+      .eq("activo", true)
+      .in("user_id", [...categoriasDe.keys()]);
+    const porCategoria = new Map<string, string[]>();
+    const elegidos = new Set<string>();
+    for (const pref of prefs ?? []) {
+      if (elegidos.has(pref.user_id) || !categoriasDe.get(pref.user_id)?.has(pref.categoria)) continue;
+      elegidos.add(pref.user_id);
+      porCategoria.set(pref.categoria, [...(porCategoria.get(pref.categoria) ?? []), pref.user_id]);
+    }
+    if (elegidos.size === 0) continue;
+
+    const aviso = { title: "Tus asignaciones", body: `Revisa tus asignaciones para ${periodo}.` };
+    if (dryRun) {
+      plan.push({ congregacionId, cuentas: elegidos.size, ...aviso });
+      continue;
+    }
+
+    // Se reserva antes de enviar: una sola vez por congregación y mes.
+    const { error: yaEnviado } = await sb.from("avisos_asignaciones_mensuales").insert({ congregacion_id: congregacionId, mes });
+    if (yaEnviado) {
+      if (yaEnviado.code !== "23505") console.error("[resumen-mensual]", yaEnviado);
+      continue;
+    }
+    for (const [categoria, userIds] of porCategoria) await notificar({ userIds, categoria, ...aviso });
+    enviados += elegidos.size;
+  }
+
+  return { hoy, mes, enviados, ...(dryRun ? { plan } : {}) };
+}
+
 async function notificar(payload: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/notificar-categoria`, {
     method: "POST",
@@ -77,6 +188,8 @@ serve(async (req: Request): Promise<Response> => {
     // Fecha de hoy en horario de Chile.
     const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
 
+    if (body?.resumenMensual === true) return json(await resumenMensual(sb, hoy, dryRun, body?.mes));
+
     let consulta = sb
       .from("programas_publicados")
       .select("id, congregacion_id, tipo_programa, periodo, fecha_inicio, fecha_fin")
@@ -95,20 +208,7 @@ serve(async (req: Request): Promise<Response> => {
       const categoria = CATEGORIA_POR_TIPO[prog.tipo_programa as string];
       if (!categoria) continue;
 
-      // ¿Ya es visible? El mes en curso (o anterior) sí; el siguiente, desde el día configurado.
-      let visible = (prog.fecha_inicio as string).slice(0, 7) <= hoy.slice(0, 7);
-      if (!visible) {
-        const { data: cfg } = await sb
-          .from("configuracion_sistema")
-          .select("valor")
-          .eq("congregacion_id", prog.congregacion_id)
-          .eq("programa_tipo", CONFIG_POR_TIPO[prog.tipo_programa as string])
-          .eq("clave", "publicacion_anticipada")
-          .maybeSingle();
-        const v = cfg?.valor as { activo?: boolean; dia?: number } | undefined;
-        visible = !!v?.activo && Number(hoy.slice(8, 10)) >= (v.dia ?? 99);
-      }
-      if (!visible) continue;
+      if (!(await esVisible(sb, prog, hoy))) continue;
 
       // Se reserva el aviso antes de enviar, para que dos ejecuciones simultáneas no lo dupliquen.
       const { data: reservado } = dryRun ? { data: [{ id: prog.id }] } : await sb
@@ -119,56 +219,14 @@ serve(async (req: Request): Promise<Response> => {
         .select("id");
       if (!reservado || reservado.length === 0) continue;
 
-      const itemsPorParticipante = await asignacionesDelPrograma(sb, prog);
-
-      // participante -> usuario con cuenta activa
-      const [{ data: participantes }, { data: membresias }] = await Promise.all([
-        sb.from("participantes").select("id, user_id").eq("congregacion_id", prog.congregacion_id).not("user_id", "is", null),
-        sb.from("usuarios_congregacion").select("user_id").eq("congregacion_id", prog.congregacion_id).eq("activo", true),
-      ]);
-      const cuentasActivas = new Set((membresias ?? []).map((m) => m.user_id));
-      const userDe = new Map(
-        (participantes ?? []).filter((p) => cuentasActivas.has(p.user_id as string)).map((p) => [p.id as string, p.user_id as string]),
-      );
-
-      if (dryRun) {
-        plan.push({
-          tipo: prog.tipo_programa,
-          participantesConAsignaciones: itemsPorParticipante.size,
-          conCuentaActiva: [...itemsPorParticipante.keys()].filter((id) => userDe.has(id)).length,
-          ejemplo: [...itemsPorParticipante.entries()].slice(0, 2).map(([id, it]) => ({ id, items: it.slice(0, 3) })),
-        });
-      }
-
-      const conAsignaciones = new Set<string>();
-      for (const [pid, items] of itemsPorParticipante) {
-        const uid = userDe.get(pid);
-        if (uid && items.length > 0) conAsignaciones.add(uid);
-      }
-
-      // Primero, a toda la congregación: se publicó el programa.
       const general = {
         congregacionId: prog.congregacion_id,
         categoria,
         title: "Nuevo programa publicado",
         body: `Se acaba de publicar el programa de ${NOMBRE_PROGRAMA[prog.tipo_programa as string]} (${prog.periodo}).`,
       };
-      // Después, solo a quienes tienen asignaciones en él.
-      const revisar = {
-        userIds: [...conAsignaciones],
-        categoria,
-        title: "Tus asignaciones",
-        body: `Revisa tus asignaciones para ${prog.periodo}.`,
-      };
-      if (dryRun) {
-        plan.push(
-          { para: "congregación", categoria, title: general.title, body: general.body },
-          { para: "con asignaciones", cuentas: conAsignaciones.size, title: revisar.title, body: revisar.body },
-        );
-      } else {
-        await notificar(general);
-        if (conAsignaciones.size > 0) await notificar(revisar);
-      }
+      if (dryRun) plan.push({ categoria, title: general.title, body: general.body });
+      else await notificar(general);
       avisados++;
     }
 
