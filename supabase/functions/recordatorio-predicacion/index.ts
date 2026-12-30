@@ -10,12 +10,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
 
-// Corre cada 30 min y envía dos avisos a TODA la congregación (cualquiera
-// puede sumarse, no solo el capitán):
-//  1) Resumen del día siguiente: a las 19:00 (hora de Chile) del día anterior,
+// Corre cada 30 min y envía:
+//  1) Resumen del día siguiente, a TODA la congregación (cualquiera puede sumarse): a las 19:00 (hora de Chile) del día anterior,
 //     con todas las salidas de mañana (hora, lugar de encuentro, territorio y
 //     capitán). Se marca con `notificado_16h` (nombre histórico de la columna).
-//  2) Aviso 1 hora antes de cada salida (`notificado_1h`), con los mismos datos.
+//     Además, cada capitán recibe aparte "Mañana te toca ser capitán".
+//  2) Aviso 1 hora antes de cada salida (`notificado_1h`), SOLO al capitán.
 //     Si el horario es "libre" (cada grupo decide la hora), el aviso se envía el mismo
 //     día a las 08:30 (mañana) o a las 17:00 (tarde) y muestra "Hora: Libre".
 // Cuando la salida es por grupos (típico sábado/domingo), cada usuario recibe
@@ -187,9 +187,9 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     type Dato = { hora: string; lugar: string | null; territorio: string; nTerritorios: number; capitan: string | null; franja: "manana" | "tarde" };
-    type Envio = { userIds: string[]; dato: Dato };
+    type Envio = { userIds: string[]; capitanUserId: string | null; dato: Dato };
 
-    const cacheParticipantes = new Map<string, { user_id: string; grupo_predicacion_id: string | null }[]>();
+    const cacheParticipantes = new Map<string, { id: string; user_id: string; grupo_predicacion_id: string | null }[]>();
     async function participantesConCuenta(congregacionId: string) {
       if (cacheParticipantes.has(congregacionId)) return cacheParticipantes.get(congregacionId)!;
       // "Inactivar usuario" no toca participantes.activo, así que además de
@@ -197,7 +197,7 @@ serve(async (req: Request): Promise<Response> => {
       const [{ data: participantesRaw }, { data: membresiasActivas }] = await Promise.all([
         serviceClient
           .from("participantes")
-          .select("user_id, grupo_predicacion_id")
+          .select("id, user_id, grupo_predicacion_id")
           .eq("congregacion_id", congregacionId)
           .eq("activo", true)
           .not("user_id", "is", null),
@@ -205,6 +205,7 @@ serve(async (req: Request): Promise<Response> => {
       ]);
       const cuentasActivas = new Set((membresiasActivas ?? []).map((m) => m.user_id));
       const lista = (participantesRaw ?? []).filter((p) => cuentasActivas.has(p.user_id as string)) as {
+        id: string;
         user_id: string;
         grupo_predicacion_id: string | null;
       }[];
@@ -225,7 +226,6 @@ serve(async (req: Request): Promise<Response> => {
         for (const asignacion of asignaciones) {
           if (asignacion.disabled || !asignacion.grupo_id) continue;
           const userIds = participantes.filter((p) => p.grupo_predicacion_id === asignacion.grupo_id).map((p) => p.user_id);
-          if (userIds.length === 0) continue;
           const idsTerritorio = [
             ...(asignacion.territorio_id ? [asignacion.territorio_id] : []),
             ...(asignacion.territorio_ids ?? []),
@@ -234,7 +234,8 @@ serve(async (req: Request): Promise<Response> => {
           // Si el grupo no tiene su propio punto de encuentro, hereda el de la salida.
           const lugar = (await textoPunto(asignacion.punto_encuentro_id)) ?? textoPuntoDirecto(salida.puntos_encuentro);
           const capitan = await textoCapitan(asignacion.capitan_id ?? salida.capitan_id);
-          envios.push({ userIds, dato: { hora, lugar, territorio, nTerritorios: idsTerritorio.filter(Boolean).length, capitan, franja } });
+          const capitanUserId = participantes.find((p) => p.id === (asignacion.capitan_id ?? salida.capitan_id))?.user_id ?? null;
+          envios.push({ userIds, capitanUserId, dato: { hora, lugar, territorio, nTerritorios: idsTerritorio.filter(Boolean).length, capitan, franja } });
         }
       } else {
         const userIds = participantes.map((p) => p.user_id);
@@ -245,7 +246,8 @@ serve(async (req: Request): Promise<Response> => {
           ];
           const territorio = await textoTerritorios(idsTerritorio);
           const capitan = await textoCapitan(salida.capitan_id);
-          envios.push({ userIds, dato: { hora, lugar: textoPuntoDirecto(salida.puntos_encuentro), territorio, nTerritorios: idsTerritorio.filter(Boolean).length, capitan, franja } });
+          const capitanUserId = participantes.find((p) => p.id === salida.capitan_id)?.user_id ?? null;
+          envios.push({ userIds, capitanUserId, dato: { hora, lugar: textoPuntoDirecto(salida.puntos_encuentro), territorio, nTerritorios: idsTerritorio.filter(Boolean).length, capitan, franja } });
         }
       }
       return envios;
@@ -262,6 +264,9 @@ serve(async (req: Request): Promise<Response> => {
         .filter(Boolean)
         .join("\n");
 
+    // Datos de la salida para su capitán (sin repetir su propio nombre).
+    const filasCapitan = (d: Dato) => filasDato({ ...d, capitan: null });
+
     let resumenes = 0;
     let avisos1h = 0;
 
@@ -270,8 +275,14 @@ serve(async (req: Request): Promise<Response> => {
       const deManana = salidas.filter((s: any) => s.fecha === mananaStr && !s.notificado_16h);
       // Por usuario, todas sus salidas de mañana; el mensaje separa MAÑANA y TARDE y deja cada dato en su fila.
       const salidasPorUsuario = new Map<string, Dato[]>();
+      const comoCapitan = new Map<string, Set<string>>();
       for (const salida of deManana) {
         for (const envio of await enviosDeSalida(salida)) {
+          if (envio.capitanUserId) {
+            const textos = comoCapitan.get(envio.capitanUserId) ?? new Set<string>();
+            textos.add(filasCapitan(envio.dato));
+            comoCapitan.set(envio.capitanUserId, textos);
+          }
           for (const uid of envio.userIds) {
             salidasPorUsuario.set(uid, [...(salidasPorUsuario.get(uid) ?? []), envio.dato]);
           }
@@ -293,6 +304,9 @@ serve(async (req: Request): Promise<Response> => {
       for (const [cuerpo, userIds] of usuariosPorCuerpo) {
         await notificarCategoria("predicacion_recordatorio", userIds, "Salidas de predicación de mañana", cuerpo);
         resumenes++;
+      }
+      for (const [uid, textos] of comoCapitan) {
+        await notificarCategoria("predicacion_recordatorio", [uid], "Mañana te toca ser capitán", [...textos].join("\n\n"));
       }
       for (const salida of deManana) {
         await serviceClient.from("programa_predicacion").update({ notificado_16h: true }).eq("id", salida.id);
@@ -316,12 +330,16 @@ serve(async (req: Request): Promise<Response> => {
         if (minutosParaSalida <= 0 || minutosParaSalida > MINUTOS_ANTES + TOLERANCIA_MINUTOS) continue;
       }
 
+      const enviados = new Set<string>();
       for (const envio of await enviosDeSalida(salida)) {
+        const texto = filasCapitan(envio.dato);
+        if (!envio.capitanUserId || enviados.has(envio.capitanUserId + texto)) continue;
+        enviados.add(envio.capitanUserId + texto);
         await notificarCategoria(
           "predicacion_recordatorio",
-          envio.userIds,
-          esLibre ? "Salida de predicación hoy" : "Salida de predicación en 1 hora",
-          filasDato(envio.dato)
+          [envio.capitanUserId],
+          esLibre ? "Hoy te toca ser capitán" : "Eres capitán en 1 hora",
+          texto
         );
       }
       await serviceClient.from("programa_predicacion").update({ notificado_1h: true }).eq("id", salida.id);
