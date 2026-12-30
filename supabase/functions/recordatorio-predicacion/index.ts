@@ -267,6 +267,12 @@ serve(async (req: Request): Promise<Response> => {
     // Datos de la salida para su capitán (sin repetir su propio nombre).
     const filasCapitan = (d: Dato) => filasDato({ ...d, capitan: null });
 
+    // "del grupo de las 10:00 hrs.", o el horario libre de la mañana o la tarde.
+    const grupoDe = (d: Dato) =>
+      d.hora === "Libre"
+        ? `del grupo de la ${d.franja === "manana" ? "mañana" : "tarde"} (horario libre)`
+        : `del grupo de las ${d.hora} hrs.`;
+
     let resumenes = 0;
     let avisos1h = 0;
 
@@ -280,7 +286,8 @@ serve(async (req: Request): Promise<Response> => {
         for (const envio of await enviosDeSalida(salida)) {
           if (envio.capitanUserId) {
             const textos = comoCapitan.get(envio.capitanUserId) ?? new Set<string>();
-            textos.add(filasCapitan(envio.dato));
+            const detalle = filasDato({ ...envio.dato, hora: "", capitan: null }).replace(/^Hora: \n?/, "");
+            textos.add([`Mañana te toca ser capitán ${grupoDe(envio.dato)}`, detalle].filter(Boolean).join("\n"));
             comoCapitan.set(envio.capitanUserId, textos);
           }
           for (const uid of envio.userIds) {
@@ -306,7 +313,7 @@ serve(async (req: Request): Promise<Response> => {
         resumenes++;
       }
       for (const [uid, textos] of comoCapitan) {
-        await notificarCategoria("predicacion_recordatorio", [uid], "Mañana te toca ser capitán", [...textos].join("\n\n"));
+        await notificarCategoria("predicacion_capitan", [uid], "Mañana te toca ser capitán", [...textos].join("\n\n"));
       }
       for (const salida of deManana) {
         await serviceClient.from("programa_predicacion").update({ notificado_16h: true }).eq("id", salida.id);
@@ -336,7 +343,7 @@ serve(async (req: Request): Promise<Response> => {
         if (!envio.capitanUserId || enviados.has(envio.capitanUserId + texto)) continue;
         enviados.add(envio.capitanUserId + texto);
         await notificarCategoria(
-          "predicacion_recordatorio",
+          "predicacion_capitan",
           [envio.capitanUserId],
           esLibre ? "Hoy te toca ser capitán" : "Eres capitán en 1 hora",
           texto
