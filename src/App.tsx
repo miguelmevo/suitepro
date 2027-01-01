@@ -28,6 +28,7 @@ import Capitanes from "./pages/predicacion/Capitanes";
 
 import Participantes from "./pages/configuracion/Participantes";
 import { PaginaLegal } from "./pages/legal/PaginaLegal";
+import { EliminarCuenta } from "./pages/legal/EliminarCuenta";
 import Usuarios from "./pages/configuracion/Usuarios";
 import AjustesSistema from "./pages/configuracion/AjustesSistema";
 import GruposPredicacion from "./pages/configuracion/GruposPredicacion";
@@ -152,6 +153,7 @@ function AppRoutes() {
       <Route path="/install" element={esApp ? <Navigate to="/" replace /> : <InstalarApp />} />
       <Route path="/privacidad" element={<PaginaLegal tipo="privacidad" />} />
       <Route path="/terminos" element={<PaginaLegal tipo="terminos" />} />
+      <Route path="/eliminar-cuenta" element={<EliminarCuenta />} />
       
       <Route path="/auth" element={<Auth />} />
       {/* Enlace del correo de recuperación; en el teléfono abre la app. */}
